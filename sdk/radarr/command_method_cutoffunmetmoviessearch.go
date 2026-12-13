@@ -32,7 +32,7 @@ func (r CutOffUnmetMoviesSearchResponse) Answered() bool { return r.Answer != ni
 // error when the server answered none.
 func (r CutOffUnmetMoviesSearchResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("CutOffUnmetMoviesSearch answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by CutOffUnmetMoviesSearch")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) CutOffUnmetMoviesSearchAndWait(ctx context.Context, input CutOff
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("CutOffUnmetMoviesSearch answered no command to wait for")
+		return result, errors.New("no command to wait for answered by CutOffUnmetMoviesSearch")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

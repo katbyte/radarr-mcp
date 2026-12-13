@@ -44,7 +44,7 @@ func (o GetReleaseOptions) ToQuery() *client.QueryParams {
 func (c Client) GetRelease(ctx context.Context, movieId ...MovieID) (result GetReleaseResponse, err error) {
 	var option GetReleaseOptions
 	if len(movieId) > 1 {
-		return result, fmt.Errorf("GetRelease takes one movieId at most, not %d", len(movieId))
+		return result, fmt.Errorf("at most one movieId for GetRelease, not %d", len(movieId))
 	}
 	if len(movieId) == 1 {
 		option.MovieId = movieId[0]

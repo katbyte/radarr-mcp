@@ -47,7 +47,7 @@ func (o GetCreditOptions) ToQuery() *client.QueryParams {
 // GetCredit calls GET /api/v3/credit.
 func (c Client) GetCredit(ctx context.Context, options ...GetCreditOptions) (result GetCreditResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetCredit takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetCredit, not %d", len(options))
 	}
 	var option GetCreditOptions
 	if len(options) == 1 {

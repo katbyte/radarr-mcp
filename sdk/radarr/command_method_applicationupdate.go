@@ -32,7 +32,7 @@ func (r ApplicationUpdateResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r ApplicationUpdateResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("ApplicationUpdate answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by ApplicationUpdate")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) ApplicationUpdateAndWait(ctx context.Context, input ApplicationU
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("ApplicationUpdate answered no command to wait for")
+		return result, errors.New("no command to wait for answered by ApplicationUpdate")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

@@ -34,7 +34,7 @@ func (r GetExclusionsPagedResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetExclusionsPagedResponse) Record() (ImportListExclusionResourcePagingResource, error) {
 	if r.Answer == nil {
-		return ImportListExclusionResourcePagingResource{}, errors.New("GetExclusionsPaged answered no ImportListExclusionResourcePagingResource")
+		return ImportListExclusionResourcePagingResource{}, errors.New("no ImportListExclusionResourcePagingResource answered by GetExclusionsPaged")
 	}
 
 	return *r.Answer, nil
@@ -74,7 +74,7 @@ func (o GetExclusionsPagedOptions) ToQuery() *client.QueryParams {
 // GetExclusionsPaged calls GET /api/v3/exclusions/paged.
 func (c Client) GetExclusionsPaged(ctx context.Context, options ...GetExclusionsPagedOptions) (result GetExclusionsPagedResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetExclusionsPaged takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetExclusionsPaged, not %d", len(options))
 	}
 	var option GetExclusionsPagedOptions
 	if len(options) == 1 {
@@ -127,7 +127,7 @@ type GetExclusionsPagedCompleteResult struct {
 // options.PageSize is the page size, client.DefaultPageSize when unset.
 func (c Client) GetExclusionsPagedComplete(ctx context.Context, options ...GetExclusionsPagedOptions) (result GetExclusionsPagedCompleteResult, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetExclusionsPagedComplete takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetExclusionsPagedComplete, not %d", len(options))
 	}
 	var option GetExclusionsPagedOptions
 	if len(options) == 1 {
@@ -181,7 +181,7 @@ func (c Client) GetExclusionsPagedEach(ctx context.Context, options ...GetExclus
 	return func(yield func(ImportListExclusionResource, error) bool) {
 		var zero ImportListExclusionResource
 		if len(options) > 1 {
-			yield(zero, fmt.Errorf("GetExclusionsPagedEach takes one options struct at most, not %d", len(options)))
+			yield(zero, fmt.Errorf("at most one options struct for GetExclusionsPagedEach, not %d", len(options)))
 			return
 		}
 		var option GetExclusionsPagedOptions

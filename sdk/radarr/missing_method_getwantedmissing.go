@@ -34,7 +34,7 @@ func (r GetWantedMissingResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetWantedMissingResponse) Record() (MovieResourcePagingResource, error) {
 	if r.Answer == nil {
-		return MovieResourcePagingResource{}, errors.New("GetWantedMissing answered no MovieResourcePagingResource")
+		return MovieResourcePagingResource{}, errors.New("no MovieResourcePagingResource answered by GetWantedMissing")
 	}
 
 	return *r.Answer, nil
@@ -78,7 +78,7 @@ func (o GetWantedMissingOptions) ToQuery() *client.QueryParams {
 // GetWantedMissing calls GET /api/v3/wanted/missing.
 func (c Client) GetWantedMissing(ctx context.Context, options ...GetWantedMissingOptions) (result GetWantedMissingResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetWantedMissing takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetWantedMissing, not %d", len(options))
 	}
 	var option GetWantedMissingOptions
 	if len(options) == 1 {
@@ -131,7 +131,7 @@ type GetWantedMissingCompleteResult struct {
 // options.PageSize is the page size, client.DefaultPageSize when unset.
 func (c Client) GetWantedMissingComplete(ctx context.Context, options ...GetWantedMissingOptions) (result GetWantedMissingCompleteResult, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetWantedMissingComplete takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetWantedMissingComplete, not %d", len(options))
 	}
 	var option GetWantedMissingOptions
 	if len(options) == 1 {
@@ -185,7 +185,7 @@ func (c Client) GetWantedMissingEach(ctx context.Context, options ...GetWantedMi
 	return func(yield func(MovieResource, error) bool) {
 		var zero MovieResource
 		if len(options) > 1 {
-			yield(zero, fmt.Errorf("GetWantedMissingEach takes one options struct at most, not %d", len(options)))
+			yield(zero, fmt.Errorf("at most one options struct for GetWantedMissingEach, not %d", len(options)))
 			return
 		}
 		var option GetWantedMissingOptions

@@ -44,7 +44,7 @@ func (o GetBlocklistMovieOptions) ToQuery() *client.QueryParams {
 func (c Client) GetBlocklistMovie(ctx context.Context, movieId ...MovieID) (result GetBlocklistMovieResponse, err error) {
 	var option GetBlocklistMovieOptions
 	if len(movieId) > 1 {
-		return result, fmt.Errorf("GetBlocklistMovie takes one movieId at most, not %d", len(movieId))
+		return result, fmt.Errorf("at most one movieId for GetBlocklistMovie, not %d", len(movieId))
 	}
 	if len(movieId) == 1 {
 		option.MovieId = movieId[0]

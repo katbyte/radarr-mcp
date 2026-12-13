@@ -32,7 +32,7 @@ func (r GetExclusionsByIdResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetExclusionsByIdResponse) Record() (ImportListExclusionResource, error) {
 	if r.Answer == nil {
-		return ImportListExclusionResource{}, errors.New("GetExclusionsById answered no ImportListExclusionResource")
+		return ImportListExclusionResource{}, errors.New("no ImportListExclusionResource answered by GetExclusionsById")
 	}
 
 	return *r.Answer, nil

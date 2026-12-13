@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/katbyte/go-kt/mcp/acctest"
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/version"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
@@ -244,7 +245,7 @@ func run(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any) 
 		}
 		return nil, strings.Join(msgs, "; ")
 	}
-	out, ok := res.StructuredContent.(map[string]any)
+	out, ok := acctest.Answer(res.StructuredContent)
 	if !ok {
 		t.Fatalf("%s: structured content is %T", name, res.StructuredContent)
 	}

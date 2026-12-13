@@ -52,7 +52,7 @@ func (o GetImportListMovieOptions) ToQuery() *client.QueryParams {
 // GetImportListMovie calls GET /api/v3/importlist/movie.
 func (c Client) GetImportListMovie(ctx context.Context, options ...GetImportListMovieOptions) (result GetImportListMovieResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetImportListMovie takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetImportListMovie, not %d", len(options))
 	}
 	var option GetImportListMovieOptions
 	if len(options) == 1 {

@@ -32,7 +32,7 @@ func (r GetCreditByIdResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetCreditByIdResponse) Record() (CreditResource, error) {
 	if r.Answer == nil {
-		return CreditResource{}, errors.New("GetCreditById answered no CreditResource")
+		return CreditResource{}, errors.New("no CreditResource answered by GetCreditById")
 	}
 
 	return *r.Answer, nil

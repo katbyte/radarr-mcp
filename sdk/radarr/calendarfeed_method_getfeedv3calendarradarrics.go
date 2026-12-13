@@ -116,7 +116,7 @@ func (o GetFeedV3CalendarRadarrIcsOptions) ToQuery() *client.QueryParams {
 // GetFeedV3CalendarRadarrIcs calls GET /feed/v3/calendar/radarr.ics.
 func (c Client) GetFeedV3CalendarRadarrIcs(ctx context.Context, options ...GetFeedV3CalendarRadarrIcsOptions) (result GetFeedV3CalendarRadarrIcsResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetFeedV3CalendarRadarrIcs takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetFeedV3CalendarRadarrIcs, not %d", len(options))
 	}
 	var option GetFeedV3CalendarRadarrIcsOptions
 	if len(options) == 1 {

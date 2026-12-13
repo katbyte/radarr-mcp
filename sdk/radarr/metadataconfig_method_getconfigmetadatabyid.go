@@ -32,7 +32,7 @@ func (r GetConfigMetadataByIdResponse) Answered() bool { return r.Answer != nil 
 // error when the server answered none.
 func (r GetConfigMetadataByIdResponse) Record() (MetadataConfigResource, error) {
 	if r.Answer == nil {
-		return MetadataConfigResource{}, errors.New("GetConfigMetadataById answered no MetadataConfigResource")
+		return MetadataConfigResource{}, errors.New("no MetadataConfigResource answered by GetConfigMetadataById")
 	}
 
 	return *r.Answer, nil

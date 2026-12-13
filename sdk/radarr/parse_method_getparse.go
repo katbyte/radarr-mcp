@@ -31,7 +31,7 @@ func (r GetParseResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetParseResponse) Record() (ParseResource, error) {
 	if r.Answer == nil {
-		return ParseResource{}, errors.New("GetParse answered no ParseResource")
+		return ParseResource{}, errors.New("no ParseResource answered by GetParse")
 	}
 
 	return *r.Answer, nil

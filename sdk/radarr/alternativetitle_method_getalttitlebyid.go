@@ -32,7 +32,7 @@ func (r GetAltTitleByIdResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetAltTitleByIdResponse) Record() (AlternativeTitleResource, error) {
 	if r.Answer == nil {
-		return AlternativeTitleResource{}, errors.New("GetAltTitleById answered no AlternativeTitleResource")
+		return AlternativeTitleResource{}, errors.New("no AlternativeTitleResource answered by GetAltTitleById")
 	}
 
 	return *r.Answer, nil

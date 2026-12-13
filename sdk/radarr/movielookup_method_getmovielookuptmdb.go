@@ -32,7 +32,7 @@ func (r GetMovieLookupTmdbResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetMovieLookupTmdbResponse) Record() (MovieResource, error) {
 	if r.Answer == nil {
-		return MovieResource{}, errors.New("GetMovieLookupTmdb answered no MovieResource")
+		return MovieResource{}, errors.New("no MovieResource answered by GetMovieLookupTmdb")
 	}
 
 	return *r.Answer, nil

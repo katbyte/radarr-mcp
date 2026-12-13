@@ -44,7 +44,7 @@ func (o GetExtraFileOptions) ToQuery() *client.QueryParams {
 func (c Client) GetExtraFile(ctx context.Context, movieId ...MovieID) (result GetExtraFileResponse, err error) {
 	var option GetExtraFileOptions
 	if len(movieId) > 1 {
-		return result, fmt.Errorf("GetExtraFile takes one movieId at most, not %d", len(movieId))
+		return result, fmt.Errorf("at most one movieId for GetExtraFile, not %d", len(movieId))
 	}
 	if len(movieId) == 1 {
 		option.MovieId = movieId[0]

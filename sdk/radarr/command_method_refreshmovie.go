@@ -32,7 +32,7 @@ func (r RefreshMovieResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r RefreshMovieResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("RefreshMovie answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by RefreshMovie")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) RefreshMovieAndWait(ctx context.Context, input RefreshMovieComma
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("RefreshMovie answered no command to wait for")
+		return result, errors.New("no command to wait for answered by RefreshMovie")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

@@ -33,7 +33,7 @@ func (r GetMovieByIdResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetMovieByIdResponse) Record() (MovieResource, error) {
 	if r.Answer == nil {
-		return MovieResource{}, errors.New("GetMovieById answered no MovieResource")
+		return MovieResource{}, errors.New("no MovieResource answered by GetMovieById")
 	}
 
 	return *r.Answer, nil

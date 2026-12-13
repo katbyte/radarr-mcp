@@ -31,7 +31,7 @@ func (r PostMovieResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r PostMovieResponse) Record() (MovieResource, error) {
 	if r.Answer == nil {
-		return MovieResource{}, errors.New("PostMovie answered no MovieResource")
+		return MovieResource{}, errors.New("no MovieResource answered by PostMovie")
 	}
 
 	return *r.Answer, nil

@@ -32,7 +32,7 @@ func (r ImportListSyncResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r ImportListSyncResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("ImportListSync answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by ImportListSync")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) ImportListSyncAndWait(ctx context.Context, input ImportListSyncC
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("ImportListSync answered no command to wait for")
+		return result, errors.New("no command to wait for answered by ImportListSync")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

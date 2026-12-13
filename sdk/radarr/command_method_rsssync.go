@@ -32,7 +32,7 @@ func (r RssSyncResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r RssSyncResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("RssSync answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by RssSync")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) RssSyncAndWait(ctx context.Context, input RssSyncCommand, wait t
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("RssSync answered no command to wait for")
+		return result, errors.New("no command to wait for answered by RssSync")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

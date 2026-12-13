@@ -32,7 +32,7 @@ func (r GetCollectionByIdResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetCollectionByIdResponse) Record() (CollectionResource, error) {
 	if r.Answer == nil {
-		return CollectionResource{}, errors.New("GetCollectionById answered no CollectionResource")
+		return CollectionResource{}, errors.New("no CollectionResource answered by GetCollectionById")
 	}
 
 	return *r.Answer, nil

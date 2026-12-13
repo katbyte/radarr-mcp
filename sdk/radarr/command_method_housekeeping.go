@@ -32,7 +32,7 @@ func (r HousekeepingResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r HousekeepingResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("Housekeeping answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by Housekeeping")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) HousekeepingAndWait(ctx context.Context, input HousekeepingComma
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("Housekeeping answered no command to wait for")
+		return result, errors.New("no command to wait for answered by Housekeeping")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

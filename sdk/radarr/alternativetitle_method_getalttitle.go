@@ -47,7 +47,7 @@ func (o GetAltTitleOptions) ToQuery() *client.QueryParams {
 // GetAltTitle calls GET /api/v3/alttitle.
 func (c Client) GetAltTitle(ctx context.Context, options ...GetAltTitleOptions) (result GetAltTitleResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetAltTitle takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetAltTitle, not %d", len(options))
 	}
 	var option GetAltTitleOptions
 	if len(options) == 1 {

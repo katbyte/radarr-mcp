@@ -44,7 +44,7 @@ func (o GetCollectionOptions) ToQuery() *client.QueryParams {
 func (c Client) GetCollection(ctx context.Context, tmdbId ...int) (result GetCollectionResponse, err error) {
 	var option GetCollectionOptions
 	if len(tmdbId) > 1 {
-		return result, fmt.Errorf("GetCollection takes one tmdbId at most, not %d", len(tmdbId))
+		return result, fmt.Errorf("at most one tmdbId for GetCollection, not %d", len(tmdbId))
 	}
 	if len(tmdbId) == 1 {
 		option.TmdbId = &tmdbId[0]

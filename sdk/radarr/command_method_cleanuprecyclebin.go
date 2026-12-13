@@ -32,7 +32,7 @@ func (r CleanUpRecycleBinResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r CleanUpRecycleBinResponse) Record() (CommandResource, error) {
 	if r.Answer == nil {
-		return CommandResource{}, errors.New("CleanUpRecycleBin answered no CommandResource")
+		return CommandResource{}, errors.New("no CommandResource answered by CleanUpRecycleBin")
 	}
 
 	return *r.Answer, nil
@@ -88,7 +88,7 @@ func (c Client) CleanUpRecycleBinAndWait(ctx context.Context, input CleanUpRecyc
 		return result, err
 	}
 	if queued.Answer == nil {
-		return result, errors.New("CleanUpRecycleBin answered no command to wait for")
+		return result, errors.New("no command to wait for answered by CleanUpRecycleBin")
 	}
 
 	return c.WaitForCommand(ctx, queued.Answer.Id, wait)

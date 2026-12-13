@@ -34,7 +34,7 @@ func (r PutMovieByIdResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r PutMovieByIdResponse) Record() (MovieResource, error) {
 	if r.Answer == nil {
-		return MovieResource{}, errors.New("PutMovieById answered no MovieResource")
+		return MovieResource{}, errors.New("no MovieResource answered by PutMovieById")
 	}
 
 	return *r.Answer, nil
@@ -63,7 +63,7 @@ func (o PutMovieByIdOptions) ToQuery() *client.QueryParams {
 func (c Client) PutMovieById(ctx context.Context, id MovieID, input MovieResource, moveFiles ...bool) (result PutMovieByIdResponse, err error) {
 	var option PutMovieByIdOptions
 	if len(moveFiles) > 1 {
-		return result, fmt.Errorf("PutMovieById takes one moveFiles at most, not %d", len(moveFiles))
+		return result, fmt.Errorf("at most one moveFiles for PutMovieById, not %d", len(moveFiles))
 	}
 	if len(moveFiles) == 1 {
 		option.MoveFiles = &moveFiles[0]

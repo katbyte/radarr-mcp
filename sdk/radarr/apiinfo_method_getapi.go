@@ -31,7 +31,7 @@ func (r GetApiResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r GetApiResponse) Record() (ApiInfoResource, error) {
 	if r.Answer == nil {
-		return ApiInfoResource{}, errors.New("GetApi answered no ApiInfoResource")
+		return ApiInfoResource{}, errors.New("no ApiInfoResource answered by GetApi")
 	}
 
 	return *r.Answer, nil

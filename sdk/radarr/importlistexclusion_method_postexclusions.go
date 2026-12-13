@@ -31,7 +31,7 @@ func (r PostExclusionsResponse) Answered() bool { return r.Answer != nil }
 // error when the server answered none.
 func (r PostExclusionsResponse) Record() (ImportListExclusionResource, error) {
 	if r.Answer == nil {
-		return ImportListExclusionResource{}, errors.New("PostExclusions answered no ImportListExclusionResource")
+		return ImportListExclusionResource{}, errors.New("no ImportListExclusionResource answered by PostExclusions")
 	}
 
 	return *r.Answer, nil

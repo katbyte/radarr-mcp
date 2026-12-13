@@ -51,7 +51,7 @@ func (o GetMovieOptions) ToQuery() *client.QueryParams {
 // GetMovie calls GET /api/v3/movie.
 func (c Client) GetMovie(ctx context.Context, options ...GetMovieOptions) (result GetMovieResponse, err error) {
 	if len(options) > 1 {
-		return result, fmt.Errorf("GetMovie takes one options struct at most, not %d", len(options))
+		return result, fmt.Errorf("at most one options struct for GetMovie, not %d", len(options))
 	}
 	var option GetMovieOptions
 	if len(options) == 1 {
