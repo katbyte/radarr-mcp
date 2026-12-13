@@ -83,7 +83,11 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "List",
+          "NestedItem": {
+            "Type": "Reference",
+            "ReferenceName": "CustomFormatSpecificationSchema"
+          }
         }
       },
       "ExpectedStatusCodes": [

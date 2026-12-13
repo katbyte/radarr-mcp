@@ -7,6 +7,7 @@ Radarr publishes an OpenAPI document of its v3 API, vendored here as the referen
 | File | Source | Imported into |
 |---|---|---|
 | `radarr-openapi-6.4.4.10685.json` | Radarr's own repository, `src/Radarr.Api.V3/openapi.json` at the tag `v6.4.4.10685` - 164 paths, 237 operations, of which the client has the 231 that are the API | `radarr-6.4.4.10685/` |
+| `radarr-answers-6.4.4.10685.json` | The SDK suite's read sweep: the shape of every answer it heard, never a value. `make testacc-sdk` rewrites it | `radarr-6.4.4.10685/`, as the types of the answers the document leaves untyped |
 
 The document is named by the Radarr release it was taken from, not by its own version: that says "3.0.0" for every release, since it names the API. The generated package carries both, as `APIVersion` and `DocumentVersion`. The live suites run against the same release, the image `.scripts/testenv.sh` pins (`lscr.io/linuxserver/radarr:version-6.4.4.10685`).
 
@@ -18,7 +19,7 @@ The spec is documentation of intent, not of behaviour. Swashbuckle writes it fro
 
 These are shape bugs, fixed in the generated client by this repository's workarounds (`sdk/pandorest/workarounds`, listed in `radarr-6.4.4.10685/Service.json`). Each checks its bug is still in the document and fails the import once it is not.
 
-- **Most GETs do not say what they answer** (`radarr-undeclared-responses`). Their 200 has no content, so nothing says whether it is JSON or a file. A table says which answer JSON of no fixed shape (the filesystem browser, the naming examples, a film's folder), which answer a list of a known schema (`GET /credit`), and which answer files: log files, media covers, the calendar feed, and `GET /system/routes`, which is a graph of every route as plain text.
+- **Most GETs do not say what they answer** (`radarr-undeclared-responses`). Their 200 has no content, so nothing says whether it is JSON or a file. A table says which answer JSON (the filesystem browser, the naming examples, a film's folder), typed from what the SDK suite saw Radarr answer, which answer a list of a known schema (`GET /credit`), and which answer files: log files, media covers, the calendar feed, and `GET /system/routes`, which is a graph of every route as plain text.
 - **JSON answers also list `text/plain`.** About a hundred responses offer both, and Radarr only ever sends JSON; read as written, the second says "this answers a file". This one is a setting of the generator's rather than a workaround: a response that offers JSON answers JSON.
 - **The web interface's routes are in the document** (`radarr-ui-routes`). Its pages, their files and the sign-in form answer a browser, not a program, so they are taken out: the client has no method for them.
 - **A command's body is the wrong schema, both ways** (`radarr-command-body`, `radarr-command-resource-body`). Radarr reads a command's name and fills that command's own class from the body, so a `RefreshMovie` carries `movieIds` and a `ManualImport` carries `files`; the document names a schema with none of those fields. `POST /command` takes, and a command's `body` answers, raw JSON.

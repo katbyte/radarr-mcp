@@ -35,7 +35,8 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetFileSystemAnswer"
         }
       },
       "ExpectedStatusCodes": [
@@ -60,7 +61,11 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "List",
+          "NestedItem": {
+            "Type": "Reference",
+            "ReferenceName": "GetFileSystemMediaFilesAnswer"
+          }
         }
       },
       "ExpectedStatusCodes": [
@@ -85,12 +90,197 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetFileSystemTypeAnswer"
         }
       },
       "ExpectedStatusCodes": [
         200
       ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "GetFileSystemAnswer",
+      "Fields": [
+        {
+          "Name": "Directories",
+          "JsonName": "directories",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetFileSystemAnswerDirectories"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Files",
+          "JsonName": "files",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "GetFileSystemAnswerFiles"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Parent",
+          "JsonName": "parent",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
+    },
+    {
+      "Name": "GetFileSystemAnswerDirectories",
+      "Fields": [
+        {
+          "Name": "LastModified",
+          "JsonName": "lastModified",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Path",
+          "JsonName": "path",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Size",
+          "JsonName": "size",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
+    },
+    {
+      "Name": "GetFileSystemAnswerFiles",
+      "Fields": [
+        {
+          "Name": "Extension",
+          "JsonName": "extension",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "LastModified",
+          "JsonName": "lastModified",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Path",
+          "JsonName": "path",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Size",
+          "JsonName": "size",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
+    },
+    {
+      "Name": "GetFileSystemMediaFilesAnswer",
+      "Fields": [
+        {
+          "Name": "Name",
+          "JsonName": "name",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Path",
+          "JsonName": "path",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RelativePath",
+          "JsonName": "relativePath",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
+    },
+    {
+      "Name": "GetFileSystemTypeAnswer",
+      "Fields": [
+        {
+          "Name": "Type",
+          "JsonName": "type",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
     }
   ]
 }

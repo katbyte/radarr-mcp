@@ -17,6 +17,7 @@ import (
 
 	"github.com/katbyte/pandorest/config"
 	pandorest "github.com/katbyte/pandorest/importer/workarounds"
+	"github.com/katbyte/pandorest/shapes"
 )
 
 // Service is the name the document, its definitions and every workaround
@@ -50,6 +51,16 @@ var Services = []config.Service{{
 	PreferJSON: true,
 	// a test of every provider answers 400 with the same list of results when any of them fails
 	ExpectSameShape: true,
+	// the answers the document leaves untyped are typed from what the live suite saw Radarr answer (api-defs/radarr-answers-<version>.json)
+	LearnAnswers: true,
+	// the records among them that are ones the document already has
+	AnswerRules: shapes.Rules{Records: map[string][]string{
+		"AutoTaggingSpecificationSchema":  {"GET /api/v3/autotagging/schema []"},
+		"CustomFormatSpecificationSchema": {"GET /api/v3/customformat/schema []"},
+		"Language":                        {"GET /api/v3/importlist/movie [].originalLanguage"},
+		"MediaCover":                      {"GET /api/v3/importlist/movie [].images[]", "GET /api/v3/importlist/movie [].collection.images[]"},
+		"Ratings":                         {"GET /api/v3/importlist/movie [].ratings"},
+	}},
 	// the ids worth telling apart, so that one cannot be passed where another was meant
 	IDs: []config.ID{
 		{Name: "MovieID", Of: []string{"MovieResource"}, Names: []string{"movieId", "movieIds", "mappedMovieId"}},

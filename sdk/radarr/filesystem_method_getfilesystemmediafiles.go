@@ -4,7 +4,6 @@ package radarr
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 
 	"github.com/katbyte/pandorest/client"
@@ -13,7 +12,7 @@ import (
 // GetFileSystemMediaFilesResponse is the result of GetFileSystemMediaFiles.
 type GetFileSystemMediaFilesResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       []GetFileSystemMediaFilesAnswer
 }
 
 // Answered reports whether the server answered with a body that was decoded:

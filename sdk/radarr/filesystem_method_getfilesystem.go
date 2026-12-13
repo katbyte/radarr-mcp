@@ -4,7 +4,7 @@ package radarr
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -13,14 +13,31 @@ import (
 )
 
 // GetFileSystemResponse is the result of GetFileSystem.
+//
+// Answer is the GetFileSystemAnswer answered, nil when the server answered none (a 204), which
+// Answered tells. The same record is embedded, so res.Answer.Name may be read as
+// res.Name; when nothing was answered the embedded record is a zero one, so that
+// read is empty rather than a panic. Only the method sets the two; a response built
+// by hand sets both or neither.
 type GetFileSystemResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       *GetFileSystemAnswer
+	*GetFileSystemAnswer
 }
 
 // Answered reports whether the server answered with a body that was decoded:
 // false for a 204, or a call that failed before one came.
 func (r GetFileSystemResponse) Answered() bool { return r.Answer != nil }
+
+// Record is the GetFileSystemAnswer answered, as a value to change and write back, or an
+// error when the server answered none.
+func (r GetFileSystemResponse) Record() (GetFileSystemAnswer, error) {
+	if r.Answer == nil {
+		return GetFileSystemAnswer{}, errors.New("no GetFileSystemAnswer answered by GetFileSystem")
+	}
+
+	return *r.Answer, nil
+}
 
 // GetFileSystemOptions holds the query and header parameters of GetFileSystem.
 type GetFileSystemOptions struct {
@@ -59,6 +76,7 @@ func (c Client) GetFileSystem(ctx context.Context, options ...GetFileSystemOptio
 		option = options[0]
 	}
 
+	result.GetFileSystemAnswer = &GetFileSystemAnswer{}
 	opts := client.RequestOptions{
 		ExpectedStatusCodes: []int{
 			http.StatusOK,
@@ -83,9 +101,12 @@ func (c Client) GetFileSystem(ctx context.Context, options ...GetFileSystemOptio
 		return result, err
 	}
 
-	if err := resp.Unmarshal(&result.Answer); err != nil {
+	var answer GetFileSystemAnswer
+	result.Answer = &answer
+	if err := resp.Unmarshal(result.Answer); err != nil {
 		return result, err
 	}
+	result.GetFileSystemAnswer = result.Answer
 
 	return result, nil
 }

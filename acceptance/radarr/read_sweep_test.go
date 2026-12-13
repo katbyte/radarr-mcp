@@ -27,6 +27,7 @@ import (
 
 	"github.com/katbyte/go-kt/test/services/arrserver"
 	"github.com/katbyte/pandorest/client"
+	"github.com/katbyte/pandorest/shapes"
 	"github.com/katbyte/pandorest/sweep"
 	"github.com/katbyte/radarr-mcp/lib/testenv"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
@@ -49,6 +50,12 @@ func TestReadSweep(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Remove(subtitle) })
+	// and a folder of extras beside it, so that a look inside the film's folder finds a folder as well as files
+	extras := testenv.HostPath(alien.Path + "/Featurettes")
+	if err := os.MkdirAll(extras, 0o755); err != nil { //nolint:gosec // the container reads it as another user
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(extras) })
 
 	withFile := a.MovieFile
 	if withFile == nil {
@@ -191,6 +198,8 @@ func TestReadSweep(t *testing.T) {
 		// extra files are a film's, and the document does not say the film has to be named: asked for none, Radarr answers none
 		"GetExtraFile":    {Options: map[string]any{"MovieId": a.Id}},
 		"GetManualImport": {Options: map[string]any{"Folder": loose}},
+		// inside a film's folder, which holds a folder and files and has one above it, so that every part of the answer is seen with something in it
+		"GetFileSystem": {Options: map[string]any{"Path": alien.Path + "/", "IncludeFiles": true}},
 		// the calendar is the days around today unless told, and no fixture film comes out now: Alien opened in 1979 and Aliens in 1986
 		"GetCalendar":       {Options: map[string]any{"Start": "1979-01-01T00:00:00Z", "End": "1986-12-31T00:00:00Z", "Unmonitored": true}},
 		"GetHistoryMovie":   {Options: map[string]any{"MovieId": recent[0].MovieId}},
@@ -201,12 +210,24 @@ func TestReadSweep(t *testing.T) {
 		"GetRename":         {Empty: "Radarr's rename preview is empty while renaming is off, which is how it is seeded; TestSettings turns it on and reads Dune's"},
 	}
 
-	svc, err := apiDefinitions()
+	svc, err := apiService()
 	if err != nil {
 		t.Fatal(err)
 	}
+	defs, err := apiDefinitions()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// what every answer looked like, kept beside the document so the generator can type the answers it leaves untyped
+	notes := &shapes.Notes{Rules: svc.AnswerRules}
+
 	// Strict: a field Radarr sends that its document does not declare is a failure, not a value the client drops without a word
-	sweep.Sweep{Definitions: svc, Client: sdk, StatusCode: client.StatusCode, Fixtures: resolve, Cases: cases, Strict: true, Timeout: 90 * time.Second}.Run(t)
+	sweep.Sweep{Definitions: defs, Client: sdk, StatusCode: client.StatusCode, Fixtures: resolve, Cases: cases, Strict: true, Timeout: 90 * time.Second, Notes: notes}.Run(t)
+
+	if err := notes.Save(svc.Path(svc.AnswersPath(svc.Version))); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // customFormat is a custom format matching x265 in a release title.

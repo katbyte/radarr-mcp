@@ -57,15 +57,22 @@ func TestImportGenerateReproduces(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		src, err := os.ReadFile(svc.Path(svc.Spec))
-		if err != nil {
-			t.Fatal(err)
+		// the document, and what a real server was seen to answer, which types what the document leaves untyped
+		inputs := []string{svc.Spec}
+		if svc.LearnAnswers {
+			inputs = append(inputs, svc.AnswersPath(svc.Version))
 		}
-		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, svc.Spec)), 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, svc.Spec), src, 0o600); err != nil { //nolint:gosec // the service's own document path under the test's temp dir
-			t.Fatal(err)
+		for _, in := range inputs {
+			src, err := os.ReadFile(svc.Path(in))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, in)), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(root, in), src, 0o600); err != nil { //nolint:gosec // the service's own paths under the test's temp dir
+				t.Fatal(err)
+			}
 		}
 	}
 

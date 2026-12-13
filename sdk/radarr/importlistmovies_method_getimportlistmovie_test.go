@@ -12,7 +12,7 @@ import (
 func TestOperationGetImportListMovie(t *testing.T) {
 	t.Parallel()
 
-	c, s := newOperationServer(t, 200, "application/json", "{}")
+	c, s := newOperationServer(t, 200, "application/json", "[{}]")
 	result, err := c.GetImportListMovie(t.Context(), GetImportListMovieOptions{
 		IncludeRecommendations: new(true),
 		IncludeTrending:        new(true),
@@ -57,7 +57,7 @@ func TestOperationGetImportListMovie(t *testing.T) {
 	}
 
 	// the options may be left out, and two are refused before any request
-	c, s = newOperationServer(t, 200, "application/json", "{}")
+	c, s = newOperationServer(t, 200, "application/json", "[{}]")
 	if _, err = c.GetImportListMovie(t.Context()); err != nil {
 		t.Errorf("without options = %v", err)
 	}

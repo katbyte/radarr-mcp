@@ -35,7 +35,11 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "List",
+          "NestedItem": {
+            "Type": "Reference",
+            "ReferenceName": "GetImportListMovieAnswer"
+          }
         }
       },
       "ExpectedStatusCodes": [
@@ -69,6 +73,355 @@
       "ExpectedStatusCodes": [
         200
       ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "GetImportListMovieAnswer",
+      "Fields": [
+        {
+          "Name": "Certification",
+          "JsonName": "certification",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Collection",
+          "JsonName": "collection",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "GetImportListMovieAnswerCollection"
+          },
+          "Required": true
+        },
+        {
+          "Name": "DigitalRelease",
+          "JsonName": "digitalRelease",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Folder",
+          "JsonName": "folder",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Genres",
+          "JsonName": "genres",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "String"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Images",
+          "JsonName": "images",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "MediaCover"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "ImdbId",
+          "JsonName": "imdbId",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "InCinemas",
+          "JsonName": "inCinemas",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsExcluded",
+          "JsonName": "isExcluded",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsExisting",
+          "JsonName": "isExisting",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsPopular",
+          "JsonName": "isPopular",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsRecommendation",
+          "JsonName": "isRecommendation",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "IsTrending",
+          "JsonName": "isTrending",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Lists",
+          "JsonName": "lists",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Integer"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "OriginalLanguage",
+          "JsonName": "originalLanguage",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "Language"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Overview",
+          "JsonName": "overview",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "PhysicalRelease",
+          "JsonName": "physicalRelease",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Popularity",
+          "JsonName": "popularity",
+          "Type": {
+            "Type": "Double"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Ratings",
+          "JsonName": "ratings",
+          "Type": {
+            "Type": "Reference",
+            "ReferenceName": "Ratings"
+          },
+          "Required": true
+        },
+        {
+          "Name": "RemotePoster",
+          "JsonName": "remotePoster",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Runtime",
+          "JsonName": "runtime",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SortTitle",
+          "JsonName": "sortTitle",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Status",
+          "JsonName": "status",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Studio",
+          "JsonName": "studio",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Title",
+          "JsonName": "title",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "TmdbId",
+          "JsonName": "tmdbId",
+          "Type": {
+            "Type": "ID",
+            "ReferenceName": "TmdbID"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Website",
+          "JsonName": "website",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Year",
+          "JsonName": "year",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "YouTubeTrailerId",
+          "JsonName": "youTubeTrailerId",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
+    },
+    {
+      "Name": "GetImportListMovieAnswerCollection",
+      "Fields": [
+        {
+          "Name": "Added",
+          "JsonName": "added",
+          "Type": {
+            "Type": "DateTime"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Id",
+          "JsonName": "id",
+          "Type": {
+            "Type": "Integer"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Images",
+          "JsonName": "images",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "Reference",
+              "ReferenceName": "MediaCover"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "MinimumAvailability",
+          "JsonName": "minimumAvailability",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Monitored",
+          "JsonName": "monitored",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "QualityProfileId",
+          "JsonName": "qualityProfileId",
+          "Type": {
+            "Type": "ID",
+            "ReferenceName": "QualityProfileID"
+          },
+          "Required": true
+        },
+        {
+          "Name": "SearchOnAdd",
+          "JsonName": "searchOnAdd",
+          "Type": {
+            "Type": "Boolean"
+          },
+          "Required": true
+        },
+        {
+          "Name": "Tags",
+          "JsonName": "tags",
+          "Type": {
+            "Type": "List",
+            "NestedItem": {
+              "Type": "ID",
+              "ReferenceName": "TagID"
+            }
+          },
+          "Required": true
+        },
+        {
+          "Name": "Title",
+          "JsonName": "title",
+          "Type": {
+            "Type": "String"
+          }
+        },
+        {
+          "Name": "TmdbId",
+          "JsonName": "tmdbId",
+          "Type": {
+            "Type": "ID",
+            "ReferenceName": "TmdbID"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
     }
   ]
 }

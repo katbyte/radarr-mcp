@@ -12,7 +12,7 @@ import (
 func TestOperationGetFileSystemMediaFiles(t *testing.T) {
 	t.Parallel()
 
-	c, s := newOperationServer(t, 200, "application/json", "{}")
+	c, s := newOperationServer(t, 200, "application/json", "[{}]")
 	result, err := c.GetFileSystemMediaFiles(t.Context(), "v-Path")
 	if err != nil {
 		t.Fatal(err)

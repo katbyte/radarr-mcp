@@ -234,20 +234,6 @@ func metadataKind(c *radarr.Client) *providerKind[radarr.MetadataResource] {
 // for: it is switched on when any of them is.
 var notificationEvents = slices.DeleteFunc(providerSwitches[radarr.NotificationResource](), func(name string) bool { return !strings.HasPrefix(name, "on") })
 
-// listedFilm is a film an import list offers, as Radarr answers it.
-type listedFilm struct {
-	Title            string `json:"title"`
-	Year             int    `json:"year"`
-	TmdbID           int    `json:"tmdbId"`
-	ImdbID           string `json:"imdbId"`
-	IsExisting       bool   `json:"isExisting"`
-	IsExcluded       bool   `json:"isExcluded"`
-	IsRecommendation bool   `json:"isRecommendation"`
-	IsTrending       bool   `json:"isTrending"`
-	IsPopular        bool   `json:"isPopular"`
-	Lists            []int  `json:"lists"`
-}
-
 // kindDescriber is what provider_kinds answers for one of the things it
 // knows the kinds of.
 type kindDescriber = func(ctx context.Context, kind string) (kindDoc, error)
@@ -334,13 +320,6 @@ func registerProviderFamilyTools(r *registry) (kinds map[string]kindDescriber, o
 		if err != nil {
 			return nil, listedOut{}, err
 		}
-		// the document does not say what this answers, so it is read as what Radarr sends
-		var films []listedFilm
-		if len(res.Answer) > 0 {
-			if err := json.Unmarshal(res.Answer, &films); err != nil {
-				return nil, listedOut{}, fmt.Errorf("reading what the import lists offer: %w", err)
-			}
-		}
 		all, err := lists.all(ctx)
 		if err != nil {
 			return nil, listedOut{}, err
@@ -350,12 +329,12 @@ func registerProviderFamilyTools(r *registry) (kinds map[string]kindDescriber, o
 			names[idOf(m)] = textOf(m, "name")
 		}
 
-		rows := make([]listedRow, 0, len(films))
-		for _, f := range films {
+		rows := make([]listedRow, 0, len(res.Answer))
+		for _, f := range res.Answer {
 			if in.NewOnly && (f.IsExisting || f.IsExcluded) {
 				continue
 			}
-			row := listedRow{Title: outsideName(f.Title), Year: f.Year, TmdbID: f.TmdbID, ImdbID: f.ImdbID, InLibrary: f.IsExisting, Excluded: f.IsExcluded, Recommendation: f.IsRecommendation, Trending: f.IsTrending, Popular: f.IsPopular, Lists: []string{}}
+			row := listedRow{Title: outsideName(f.Title), Year: f.Year, TmdbID: int(f.TmdbId), ImdbID: f.ImdbId, InLibrary: f.IsExisting, Excluded: f.IsExcluded, Recommendation: f.IsRecommendation, Trending: f.IsTrending, Popular: f.IsPopular, Lists: []string{}}
 			for _, id := range f.Lists {
 				row.Lists = append(row.Lists, names[id])
 			}

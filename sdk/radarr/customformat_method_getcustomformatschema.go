@@ -4,7 +4,6 @@ package radarr
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 
 	"github.com/katbyte/pandorest/client"
@@ -13,7 +12,7 @@ import (
 // GetCustomFormatSchemaResponse is the result of GetCustomFormatSchema.
 type GetCustomFormatSchemaResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       []CustomFormatSpecificationSchema
 }
 
 // Answered reports whether the server answered with a body that was decoded:

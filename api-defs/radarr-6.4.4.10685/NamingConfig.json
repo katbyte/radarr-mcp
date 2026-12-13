@@ -107,7 +107,8 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetConfigNamingExamplesAnswer"
         }
       },
       "ExpectedStatusCodes": [
@@ -147,6 +148,28 @@
     }
   ],
   "Models": [
+    {
+      "Name": "GetConfigNamingExamplesAnswer",
+      "Fields": [
+        {
+          "Name": "MovieExample",
+          "JsonName": "movieExample",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        },
+        {
+          "Name": "MovieFolderExample",
+          "JsonName": "movieFolderExample",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
+    },
     {
       "Name": "NamingConfigResource",
       "SchemaName": "NamingConfigResource",

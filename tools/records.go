@@ -2,7 +2,6 @@ package tools
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -44,7 +43,7 @@ type recordKind[T any] struct {
 	given string
 	// conditions reads the kinds of condition a record of this kind is made
 	// of, each with the settings it takes; nil for a kind that has none
-	conditions func(ctx context.Context) ([]map[string]any, error)
+	conditions func(ctx context.Context) ([]conditionKind, error)
 
 	list   func(ctx context.Context) ([]T, error)
 	create func(ctx context.Context, v T) (*T, error)
@@ -157,33 +156,31 @@ func shownConditions(v any) []conditionRow {
 
 // buildConditions makes the conditions a record is saved with, each from the
 // kind of that name as Radarr describes it, with its settings filled in.
-func buildConditions(kinds []map[string]any, asked []conditionRow) ([]map[string]any, error) {
+func buildConditions(kinds []conditionKind, asked []conditionRow) ([]map[string]any, error) {
 	out := make([]map[string]any, 0, len(asked))
 	for _, a := range asked {
-		var kind map[string]any
+		var kind *conditionKind
 		names := make([]string, 0, len(kinds))
-		for _, s := range kinds {
-			if strings.EqualFold(textOf(s, "implementation"), strings.TrimSpace(a.Kind)) || strings.EqualFold(textOf(s, "implementationName"), strings.TrimSpace(a.Kind)) {
-				kind = s
+		for i, s := range kinds {
+			if strings.EqualFold(s.Implementation, strings.TrimSpace(a.Kind)) || strings.EqualFold(s.ImplementationName, strings.TrimSpace(a.Kind)) {
+				kind = &kinds[i]
 			}
-			names = append(names, textOf(s, "implementation"))
+			names = append(names, s.Implementation)
 		}
 		if kind == nil {
 			slices.Sort(names)
 			return nil, fmt.Errorf("no kind of condition %q (have: %s)", a.Kind, strings.Join(names, ", "))
 		}
-		fields, err := fieldsOf(kind)
-		if err != nil {
-			return nil, err
-		}
+
+		fields := slices.Clone(kind.Fields)
 		if err := setFields(fields, a.Settings); err != nil {
 			return nil, fmt.Errorf("condition %s: %w", a.Kind, err)
 		}
 		name := strings.TrimSpace(a.Name)
 		if name == "" {
-			name = textOf(kind, "implementationName")
+			name = kind.ImplementationName
 		}
-		out = append(out, map[string]any{"name": name, "implementation": textOf(kind, "implementation"), "negate": a.Negate, "required": a.Required, "fields": fields})
+		out = append(out, map[string]any{"name": name, "implementation": kind.Implementation, "negate": a.Negate, "required": a.Required, "fields": fields})
 	}
 
 	return out, nil
@@ -191,19 +188,15 @@ func buildConditions(kinds []map[string]any, asked []conditionRow) ([]map[string
 
 // describeConditions is what provider_kinds answers for the conditions of a
 // custom format or an auto tagging rule.
-func describeConditions(kinds []map[string]any, noun, kind string) (kindDoc, error) {
+func describeConditions(kinds []conditionKind, noun, kind string) (kindDoc, error) {
 	names := make([]string, 0, len(kinds))
 	for _, s := range kinds {
-		names = append(names, textOf(s, "implementation"))
-		if kind == "" || (!strings.EqualFold(textOf(s, "implementation"), strings.TrimSpace(kind)) && !strings.EqualFold(textOf(s, "implementationName"), strings.TrimSpace(kind))) {
+		names = append(names, s.Implementation)
+		if kind == "" || (!strings.EqualFold(s.Implementation, strings.TrimSpace(kind)) && !strings.EqualFold(s.ImplementationName, strings.TrimSpace(kind))) {
 			continue
 		}
-		fields, err := fieldsOf(s)
-		if err != nil {
-			return kindDoc{}, err
-		}
 
-		return kindDoc{Kind: textOf(s, "implementation"), About: textOf(s, "implementationName"), Settings: fieldDocs(fields)}, nil
+		return kindDoc{Kind: s.Implementation, About: s.ImplementationName, Settings: fieldDocs(s.Fields)}, nil
 	}
 	slices.Sort(names)
 	if kind != "" {
@@ -532,18 +525,12 @@ func orName(nameKey string) string {
 	return " or its " + nameKey
 }
 
-// conditionKinds reads the kinds of condition Radarr describes, which its
-// document does not say the shape of.
-func conditionKinds(raw json.RawMessage, err error) ([]map[string]any, error) {
-	if err != nil {
-		return nil, err
-	}
-	var kinds []map[string]any
-	if err := json.Unmarshal(raw, &kinds); err != nil {
-		return nil, fmt.Errorf("reading the kinds of condition: %w", err)
-	}
-
-	return kinds, nil
+// conditionKind is one kind of condition a custom format or an auto tagging rule can be made of, as Radarr describes it: its name, what it
+// is called, and the settings it takes.
+type conditionKind struct {
+	Implementation     string
+	ImplementationName string
+	Fields             []radarr.Field
 }
 
 func registerRecordKindTools(r *registry) map[string]kindDescriber {
@@ -636,9 +623,18 @@ func registerRecordKindTools(r *registry) map[string]kindDescriber {
 		},
 	})
 
-	tagging := func(ctx context.Context) ([]map[string]any, error) {
+	tagging := func(ctx context.Context) ([]conditionKind, error) {
 		res, err := c.GetAutoTaggingSchema(ctx)
-		return conditionKinds(res.Answer, err)
+		if err != nil {
+			return nil, err
+		}
+
+		kinds := make([]conditionKind, 0, len(res.Answer))
+		for _, s := range res.Answer {
+			kinds = append(kinds, conditionKind{s.Implementation, s.ImplementationName, s.Fields})
+		}
+
+		return kinds, nil
 	}
 	registerRecordTools(r, &recordKind[radarr.AutoTaggingResource]{
 		family: "autotagging", noun: "auto tagging rule", plural: "auto tagging rules", nameKey: "name", conditions: tagging,
@@ -709,9 +705,18 @@ func registerRecordKindTools(r *registry) map[string]kindDescriber {
 		},
 	})
 
-	formats := func(ctx context.Context) ([]map[string]any, error) {
+	formats := func(ctx context.Context) ([]conditionKind, error) {
 		res, err := c.GetCustomFormatSchema(ctx)
-		return conditionKinds(res.Answer, err)
+		if err != nil {
+			return nil, err
+		}
+
+		kinds := make([]conditionKind, 0, len(res.Answer))
+		for _, s := range res.Answer {
+			kinds = append(kinds, conditionKind{s.Implementation, s.ImplementationName, s.Fields})
+		}
+
+		return kinds, nil
 	}
 	registerRecordTools(r, &recordKind[radarr.CustomFormatResource]{
 		family: "customformat", noun: "custom format", plural: "custom formats", nameKey: "name", conditions: formats, listed: true,

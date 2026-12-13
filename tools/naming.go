@@ -41,11 +41,8 @@ func namingOf(ctx context.Context, c *radarr.Client, n *radarr.NamingConfigResou
 	if err != nil {
 		return out, err
 	}
-	var examples struct {
-		MovieExample       string `json:"movieExample"`
-		MovieFolderExample string `json:"movieFolderExample"`
-	}
-	if err := decodeBody(ex.HttpResponse, &examples); err != nil {
+	examples, err := ex.Record()
+	if err != nil {
 		return out, fmt.Errorf("reading the naming examples: %w", err)
 	}
 	out.ExampleFile, out.ExampleFolder = examples.MovieExample, examples.MovieFolderExample

@@ -707,11 +707,16 @@ func copyFile(t *testing.T, from, to string) {
 	}
 }
 
-// apiDefinitions are the definitions the SDK was generated from: the highest
-// version under api-defs, which is where the generator reads them too.
-func apiDefinitions() (*definitions.Service, error) {
+// apiService is the service the SDK is generated as, at the highest version under api-defs, which is where the generator reads it too.
+func apiService() (config.Service, error) {
 	svc, _ := config.Find(workarounds.Services, workarounds.Service)
-	svc, err := svc.In("../..").Resolve()
+
+	return svc.In("../..").Resolve()
+}
+
+// apiDefinitions are the definitions the SDK was generated from.
+func apiDefinitions() (*definitions.Service, error) {
+	svc, err := apiService()
 	if err != nil {
 		return nil, err
 	}

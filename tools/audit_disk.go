@@ -7,7 +7,6 @@ package tools
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -78,10 +77,8 @@ func namingAudit(ctx context.Context, e *auditEnv, in namingIn) (auditOut, error
 		if err != nil {
 			return out, err
 		}
-		var folder struct {
-			Folder string `json:"folder"`
-		}
-		if err := decodeBody(res.HttpResponse, &folder); err != nil {
+		folder, err := res.Record()
+		if err != nil {
 			return out, fmt.Errorf("reading %s's folder: %w", titleYear(m.Title, m.Year), err)
 		}
 		have := baseName(m.Path)
@@ -311,19 +308,13 @@ func folderNames(ctx context.Context, c *radarr.Client, path string) (map[string
 	if err != nil {
 		return nil, err
 	}
-	// the filesystem browser has no declared shape: it answers the folders
-	// and files of one directory
-	var body struct {
-		Directories []struct {
-			Name string `json:"name"`
-			Path string `json:"path"`
-		} `json:"directories"`
-	}
-	if err := json.Unmarshal(res.Answer, &body); err != nil {
+	folder, err := res.Record()
+	if err != nil {
 		return nil, fmt.Errorf("reading the folders in %s: %w", path, err)
 	}
-	out := make(map[string]bool, len(body.Directories))
-	for _, d := range body.Directories {
+
+	out := make(map[string]bool, len(folder.Directories))
+	for _, d := range folder.Directories {
 		out[strings.TrimSuffix(d.Path, "/")] = true
 	}
 

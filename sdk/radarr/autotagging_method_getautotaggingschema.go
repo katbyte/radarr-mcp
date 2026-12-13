@@ -4,7 +4,6 @@ package radarr
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 
 	"github.com/katbyte/pandorest/client"
@@ -13,7 +12,7 @@ import (
 // GetAutoTaggingSchemaResponse is the result of GetAutoTaggingSchema.
 type GetAutoTaggingSchemaResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       []AutoTaggingSpecificationSchema
 }
 
 // Answered reports whether the server answered with a body that was decoded:

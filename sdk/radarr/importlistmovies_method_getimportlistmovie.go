@@ -4,7 +4,6 @@ package radarr
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -15,7 +14,7 @@ import (
 // GetImportListMovieResponse is the result of GetImportListMovie.
 type GetImportListMovieResponse struct {
 	HttpResponse *http.Response
-	Answer       json.RawMessage
+	Answer       []GetImportListMovieAnswer
 }
 
 // Answered reports whether the server answered with a body that was decoded:

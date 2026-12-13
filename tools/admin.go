@@ -2,11 +2,9 @@ package tools
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -40,15 +38,6 @@ func findBackup(list []backupRow, ref string) (*backupRow, error) {
 	}
 
 	return nil, fmt.Errorf("no backup %q (have: %s)", ref, strings.Join(names, ", "))
-}
-
-// folderEntry is a folder or a file as Radarr's own folder browser answers
-// it, which its document does not give the shape of.
-type folderEntry struct {
-	Type string `json:"type"`
-	Name string `json:"name"`
-	Path string `json:"path"`
-	Size int64  `json:"size"`
 }
 
 func registerAdminTools(r *registry) {
@@ -313,22 +302,21 @@ func registerAdminTools(r *registry) {
 		if err != nil {
 			return nil, browseOut{}, err
 		}
-		// the folder browser has no declared shape: it answers the folders and files of one folder, and the one above
-		var body struct {
-			Parent      string        `json:"parent"`
-			Directories []folderEntry `json:"directories"`
-			Files       []folderEntry `json:"files"`
-		}
-		if err := json.Unmarshal(res.Answer, &body); err != nil {
+		folder, err := res.Record()
+		if err != nil {
 			return nil, browseOut{}, fmt.Errorf("reading %s: %w", in.Path, err)
 		}
-		rows := make([]browseRow, 0, len(body.Directories)+len(body.Files))
-		for _, e := range slices.Concat(body.Directories, body.Files) {
-			// a name on disk is whatever someone called it: it is shown made safe, and the path beside it is left as it is, since that is what is handed back
-			rows = append(rows, browseRow{Name: outsideName(e.Name), Path: e.Path, Type: e.Type, Size: e.Size})
+
+		// a name on disk is whatever someone called it: it is shown made safe, and the path beside it is left as it is, since that is what is handed back
+		rows := make([]browseRow, 0, len(folder.Directories)+len(folder.Files))
+		for _, d := range folder.Directories {
+			rows = append(rows, browseRow{Name: outsideName(d.Name), Path: d.Path, Type: d.Type, Size: int64(d.Size)})
+		}
+		for _, f := range folder.Files {
+			rows = append(rows, browseRow{Name: outsideName(f.Name), Path: f.Path, Type: f.Type, Size: int64(f.Size)})
 		}
 
-		out := browseOut{Path: in.Path, Parent: body.Parent}
+		out := browseOut{Path: in.Path, Parent: folder.Parent}
 		out.Entries, out.pageOut = pageRows(rows, in.pageIn)
 
 		return nil, out, nil

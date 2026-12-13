@@ -19,12 +19,29 @@
       "Response": {
         "ContentType": "application/json",
         "Type": {
-          "Type": "RawObject"
+          "Type": "Reference",
+          "ReferenceName": "GetMovieByIdFolderAnswer"
         }
       },
       "ExpectedStatusCodes": [
         200
       ]
+    }
+  ],
+  "Models": [
+    {
+      "Name": "GetMovieByIdFolderAnswer",
+      "Fields": [
+        {
+          "Name": "Folder",
+          "JsonName": "folder",
+          "Type": {
+            "Type": "String"
+          },
+          "Required": true
+        }
+      ],
+      "Learned": true
     }
   ]
 }
