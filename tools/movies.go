@@ -27,12 +27,12 @@ type movieListIn struct {
 	YearTo         int    `json:"year_to,omitempty"`
 	Sort           string `json:"sort,omitempty"            jsonschema:"title (default), year, added, size or rating"`
 	Descending     bool   `json:"descending,omitempty"`
-	pageIn
+	mcpregistry.PageIn
 }
 
 type movieListOut struct {
 	Movies []movieRow `json:"movies" jsonschema:"one page of the films matching the filters"`
-	pageOut
+	mcpregistry.PageOut
 }
 
 type movieIn struct {
@@ -145,8 +145,8 @@ func registerMovieTools(r *registry) {
 			return nil, movieListOut{}, err
 		}
 
-		page, paged := pageRows(matched, in.pageIn)
-		out := movieListOut{Movies: make([]movieRow, 0, len(page)), pageOut: paged}
+		page, paged := mcpregistry.Page(matched, in.PageIn)
+		out := movieListOut{Movies: make([]movieRow, 0, len(page)), PageOut: paged}
 		for i := range page {
 			out.Movies = append(out.Movies, rowOf(&page[i], lk))
 		}

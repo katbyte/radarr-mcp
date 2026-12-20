@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -94,11 +95,11 @@ func registerHistoryTools(r *registry) {
 		Movie string `json:"movie,omitempty" jsonschema:"only this film's events: its id, tmdb:<id>, imdb:<tt id> or title"`
 		Event string `json:"event,omitempty" jsonschema:"only events of this kind: grabbed, downloadFolderImported, downloadFailed, movieFileDeleted, movieFileRenamed or downloadIgnored"`
 		Days  int    `json:"days,omitempty"  jsonschema:"only events from the last this many days"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type historyListOut struct {
 		Events []historyRow `json:"events" jsonschema:"newest first"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "history_list",
@@ -131,11 +132,11 @@ func registerHistoryTools(r *registry) {
 
 		// with no age asked for, Radarr does the paging and says how many there are in all
 		if in.Days <= 0 {
-			records, paged, err := window(in.pageIn, fetch)
+			records, paged, err := mcpregistry.Window(in.PageIn, fetch)
 			if err != nil {
 				return nil, historyListOut{}, err
 			}
-			out := historyListOut{Events: make([]historyRow, 0, len(records)), pageOut: paged}
+			out := historyListOut{Events: make([]historyRow, 0, len(records)), PageOut: paged}
 			for i := range records {
 				out.Events = append(out.Events, historyOf(&records[i]))
 			}
@@ -165,7 +166,7 @@ func registerHistoryTools(r *registry) {
 		}
 
 		out := historyListOut{}
-		out.Events, out.pageOut = pageRows(rows, in.pageIn)
+		out.Events, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})
@@ -195,11 +196,11 @@ func registerHistoryTools(r *registry) {
 
 	type blocklistListIn struct {
 		Movie string `json:"movie,omitempty" jsonschema:"only this film's blocklisted releases"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type blocklistListOut struct {
 		Entries []blocklistRow `json:"entries" jsonschema:"newest first"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "blocklist_list",
@@ -228,8 +229,8 @@ func registerHistoryTools(r *registry) {
 		}
 		slices.SortStableFunc(entries, func(a, b radarr.BlocklistResource) int { return b.Date.Compare(a.Date.Time) })
 
-		page, paged := pageRows(entries, in.pageIn)
-		out := blocklistListOut{Entries: make([]blocklistRow, 0, len(page)), pageOut: paged}
+		page, paged := mcpregistry.Page(entries, in.PageIn)
+		out := blocklistListOut{Entries: make([]blocklistRow, 0, len(page)), PageOut: paged}
 		for i := range page {
 			out.Entries = append(out.Entries, blocklistOf(&page[i]))
 		}

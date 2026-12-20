@@ -58,7 +58,7 @@ func TestCollections(t *testing.T) {
 	}{
 		"Alien Collection":        {[]string{"Alien (1979)", "Aliens (1986)", "Alien³ (1992)", "Alien Resurrection (1997)"}, nil, moviesRoot},
 		"Blade Runner Collection": {[]string{"Blade Runner (1982)", "Blade Runner 2049 (2017)"}, nil, moviesRoot},
-		"Dune Collection":         {[]string{"Dune (2021)", "Dune: Part Two (2024)"}, nil, moviesRoot},
+		"Dune Collection":         {[]string{"Dune (2021)", "Dune: Part Two (2024)"}, []string{"Dune: Part Three (2026)"}, moviesRoot},
 		"Heat Collection":         {[]string{"Heat (1995)"}, nil, messyRoot},
 		"The Matrix Collection":   {[]string{"The Matrix (1999)"}, []string{"The Matrix Reloaded (2003)", "The Matrix Revolutions (2003)", "The Matrix Resurrections (2021)"}, messyRoot},
 	} {
@@ -82,9 +82,6 @@ func TestCollections(t *testing.T) {
 
 	// the announced films, when asked for, last in their collection
 	all := libraryCollection(t, map[string]any{"include_unreleased": true})
-	if got := libraryMissing(t, all["Dune Collection"]); !slices.Equal(got, []string{"Dune: Part Three (2026)"}) {
-		t.Errorf("Dune's unreleased = %v", got)
-	}
 	if got := libraryMissing(t, all["Heat Collection"]); !slices.Equal(got, []string{"Heat 2"}) {
 		t.Errorf("Heat's unreleased = %v", got)
 	}
@@ -93,7 +90,7 @@ func TestCollections(t *testing.T) {
 	}
 
 	for args, want := range map[string][]string{
-		"released":   {"The Matrix Collection"},
+		"released":   {"Dune Collection", "The Matrix Collection"},
 		"unreleased": {"Dune Collection", "Heat Collection", "The Matrix Collection"},
 	} {
 		var got []string

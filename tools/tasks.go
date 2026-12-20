@@ -101,12 +101,12 @@ func registerTaskTools(r *registry) {
 
 	type taskListIn struct {
 		CommandID int `json:"command_id,omitempty" jsonschema:"answer this one command in commands, by the id the tool that started it gave: whether it is still queued or running, or how it ended"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type taskListOut struct {
 		Tasks    []taskRow    `json:"tasks"    jsonschema:"the scheduled tasks, with when each last and next runs: these are what the page is of"`
 		Commands []commandOut `json:"commands" jsonschema:"the 20 newest commands queued, running or recently finished, newest first, whatever the page; with command_id, that command alone"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "task_list",
@@ -126,7 +126,7 @@ func registerTaskTools(r *registry) {
 		slices.SortFunc(rows, func(a, b taskRow) int { return strings.Compare(a.Name, b.Name) })
 
 		out := taskListOut{}
-		out.Tasks, out.pageOut = pageRows(rows, in.pageIn)
+		out.Tasks, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		// a command still running when its tool stopped waiting is followed by its id, rather than looked for among the ones Radarr starts for itself every minute
 		if in.CommandID != 0 {

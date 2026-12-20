@@ -104,6 +104,7 @@ var radarrCommands = pandorest.Commands(pandorest.About{
 	Status:   "status",
 	Finished: []string{"completed", "failed", "aborted", "cancelled", "orphaned"},
 	Failed:   []string{"failed"},
+	Body:     "body",
 	Commands: map[string]map[string]*openapi.Schema{
 		"ApplicationUpdate":         {},
 		"Backup":                    {},

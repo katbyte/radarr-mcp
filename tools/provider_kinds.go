@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/katbyte/go-kt/lock"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/text"
 	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
@@ -68,7 +69,7 @@ var providerStructural = []string{"id", "name", "fields", "implementation", "imp
 // providerSwitches are the switches a provider of this type has: its single
 // values, less what is structural and what only says what its kind can do.
 func providerSwitches[T any]() []string {
-	return slices.DeleteFunc(plainNamesOf[T](), func(n string) bool { return slices.Contains(providerStructural, n) || strings.HasPrefix(n, "supports") })
+	return slices.DeleteFunc(client.PlainNames[T](), func(n string) bool { return slices.Contains(providerStructural, n) || strings.HasPrefix(n, "supports") })
 }
 
 // providerRow is a provider as the tools show it.
@@ -137,11 +138,11 @@ func (k *providerKind[T]) all(ctx context.Context) ([]map[string]any, error) {
 	}
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
-		m, err := asMap(list[i])
+		m, err := client.ToMap(list[i])
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, whole[T](m))
+		out = append(out, client.Whole[T](m))
 	}
 	slices.SortStableFunc(out, func(a, b map[string]any) int {
 		return strings.Compare(strings.ToLower(textOf(a, "name")), strings.ToLower(textOf(b, "name")))
@@ -185,7 +186,7 @@ func (k *providerKind[T]) blank(ctx context.Context, kind string) (map[string]an
 	var m map[string]any
 	kinds := make([]string, 0, len(schemas))
 	for i := range schemas {
-		described, mapErr := asMap(schemas[i])
+		described, mapErr := client.ToMap(schemas[i])
 		if mapErr != nil {
 			return nil, mapErr
 		}
@@ -249,11 +250,11 @@ func (k *providerKind[T]) options(ctx context.Context, in optionsIn) (optionsOut
 	if err != nil {
 		return optionsOut{}, err
 	}
-	if setErr := setFields(fields, in.Settings); setErr != nil {
+	if setErr := radarr.SetFields(fields, in.Settings); setErr != nil {
 		return optionsOut{}, setErr
 	}
 
-	f := field(fields, in.Setting)
+	f := radarr.FieldNamed(fields, in.Setting)
 	if f == nil || f.SelectOptionsProviderAction == "" {
 		var asked []string
 		for _, x := range fields {
@@ -378,7 +379,7 @@ type providerDeleteIn struct {
 
 type providerListOut struct {
 	Items []providerRow `json:"items"`
-	pageOut
+	mcpregistry.PageOut
 }
 
 type providerTestIn struct {
@@ -407,7 +408,7 @@ func (k *providerKind[T]) describe(ctx context.Context, kind string) (kindDoc, e
 	}
 	var kinds []string
 	for i := range schemas {
-		m, err := asMap(schemas[i])
+		m, err := client.ToMap(schemas[i])
 		if err != nil {
 			return kindDoc{}, err
 		}
@@ -452,7 +453,7 @@ func (k *providerKind[T]) testOne(ctx context.Context, m map[string]any) (radarr
 		if status := client.StatusCode(testErr); status != http.StatusBadRequest && status < http.StatusInternalServerError {
 			return result, testErr
 		}
-		result.IsValid, result.ValidationFailures = false, failuresOf(resp, testErr)
+		result.IsValid, result.ValidationFailures = false, failuresOf(testErr)
 	}
 
 	return result, nil
@@ -490,7 +491,7 @@ func registerListAndTest[T any](r *registry, k *providerKind[T]) {
 	add(r, readTool, &mcp.Tool{
 		Name:        k.family + "_list",
 		Description: fmt.Sprintf("List the %s Radarr is set up with: %s Each has its kind (%s), its switches under options, its settings without credentials, and the tags that limit it to some films.", k.plural, k.does, k.kinds),
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, providerListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, providerListOut, error) {
 		all, err := k.all(ctx)
 		if err != nil {
 			return nil, providerListOut{}, err
@@ -499,8 +500,8 @@ func registerListAndTest[T any](r *registry, k *providerKind[T]) {
 		if err != nil {
 			return nil, providerListOut{}, err
 		}
-		page, paged := pageRows(all, in)
-		out := providerListOut{Items: make([]providerRow, 0, len(page)), pageOut: paged}
+		page, paged := mcpregistry.Page(all, in)
+		out := providerListOut{Items: make([]providerRow, 0, len(page)), PageOut: paged}
 		for _, m := range page {
 			row, err := providerRowOf(m, switches, lk)
 			if err != nil {
@@ -553,7 +554,7 @@ func registerProviderWrites[T any](r *registry, k *providerKind[T]) kindDescribe
 	switches := providerSwitches[T]()
 
 	rowOfMade := func(ctx context.Context, made *T) (providerRow, error) {
-		m, err := asMap(made)
+		m, err := client.ToMap(made)
 		if err != nil {
 			return providerRow{}, err
 		}
@@ -562,7 +563,7 @@ func registerProviderWrites[T any](r *registry, k *providerKind[T]) kindDescribe
 			return providerRow{}, err
 		}
 
-		return providerRowOf(whole[T](m), switches, lk)
+		return providerRowOf(client.Whole[T](m), switches, lk)
 	}
 
 	if !k.fixed {
@@ -599,7 +600,7 @@ func registerProviderWrites[T any](r *registry, k *providerKind[T]) kindDescribe
 			if err != nil {
 				return nil, providerRow{}, err
 			}
-			if err := setFields(fields, in.Settings); err != nil {
+			if err := radarr.SetFields(fields, in.Settings); err != nil {
 				return nil, providerRow{}, fmt.Errorf("%s: %w", textOf(m, "name"), err)
 			}
 			m["fields"] = fields
@@ -619,7 +620,7 @@ func registerProviderWrites[T any](r *registry, k *providerKind[T]) kindDescribe
 			}
 			if len(wanted) > 0 {
 				// it is sent again as it was given rather than as Radarr answered it, which is with its credentials blanked
-				created, mapErr := asMap(made)
+				created, mapErr := client.ToMap(made)
 				if mapErr != nil {
 					return nil, providerRow{}, mapErr
 				}
@@ -669,7 +670,7 @@ func registerProviderWrites[T any](r *registry, k *providerKind[T]) kindDescribe
 		if err != nil {
 			return nil, providerRow{}, err
 		}
-		if err := setFields(fields, in.Settings); err != nil {
+		if err := radarr.SetFields(fields, in.Settings); err != nil {
 			return nil, providerRow{}, fmt.Errorf("%s: %w", textOf(m, "name"), err)
 		}
 		m["fields"] = fields

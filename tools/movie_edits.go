@@ -471,37 +471,26 @@ func pointAt(ctx context.Context, c *radarr.Client, m *radarr.MovieResource, fol
 }
 
 // waitForNewMovie waits for the refresh Radarr starts when a film is added.
-// The generated command model has no movieIds (every command has fields of
-// its own), so the list is read as the JSON Radarr sends. Should Radarr not
-// have started one within a few seconds, a rescan of our own stands in.
+// Should Radarr not have started one within a few seconds, a rescan of our
+// own stands in.
 func waitForNewMovie(ctx context.Context, c *radarr.Client, id radarr.MovieID) error {
-	type command struct {
-		Name   string `json:"name"`
-		Status string `json:"status"`
-		Body   struct {
-			MovieIDs []radarr.MovieID `json:"movieIds"`
-		} `json:"body"`
-	}
 	seen := false
 	for deadline, grace := time.Now().Add(defaultWait), time.Now().Add(5*time.Second); time.Now().Before(deadline); {
 		res, err := c.GetCommand(ctx)
 		if err != nil {
 			return err
 		}
-		var commands []command
-		if err := decodeBody(res.HttpResponse, &commands); err != nil {
-			return fmt.Errorf("reading Radarr's commands: %w", err)
-		}
 		pending := false
-		for _, cmd := range commands {
-			if cmd.Name != "RefreshMovie" || !slices.Contains(cmd.Body.MovieIDs, id) {
+		for _, cmd := range res.Answer {
+			refresh, err := cmd.AsRefreshMovieCommand()
+			if err != nil || !slices.Contains(refresh.MovieIds, id) {
 				continue
 			}
 			seen = true
-			if cmd.Status == string(radarr.CommandStatusFailed) {
+			if cmd.Status == radarr.CommandStatusFailed {
 				return errors.New("Radarr's refresh of the new film failed") //nolint:staticcheck // Radarr is a name
 			}
-			if !finished(radarr.CommandStatus(cmd.Status)) {
+			if !finished(cmd.Status) {
 				pending = true
 			}
 		}

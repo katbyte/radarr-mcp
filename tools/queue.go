@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -111,11 +112,11 @@ func registerQueueTools(r *registry) {
 	type queueListIn struct {
 		Movie          string `json:"movie,omitempty"           jsonschema:"only this film's downloads: its id, tmdb:<id>, imdb:<tt id> or title"`
 		IncludeUnknown bool   `json:"include_unknown,omitempty" jsonschema:"also list downloads Radarr could not match to a film in the library"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type queueListOut struct {
 		Items []queueRow `json:"items" jsonschema:"stuck ones (health warning or error) first"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name: "queue_list",
@@ -141,7 +142,7 @@ func registerQueueTools(r *registry) {
 		slices.SortStableFunc(rows, func(a, b queueRow) int { return healthRank(b.Health) - healthRank(a.Health) })
 
 		out := queueListOut{}
-		out.Items, out.pageOut = pageRows(rows, in.pageIn)
+		out.Items, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})

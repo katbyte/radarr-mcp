@@ -456,7 +456,8 @@
           },
           "Nullable": true
         }
-      ]
+      ],
+      "Settings": true
     },
     {
       "Name": "Language",

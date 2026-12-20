@@ -24,13 +24,13 @@ func registerCalendarTools(r *registry) {
 		DaysBack    int  `json:"days_back,omitempty"   jsonschema:"days before today to include, default 7"`
 		DaysAhead   int  `json:"days_ahead,omitempty"  jsonschema:"days after today to include, default 30"`
 		Unmonitored bool `json:"unmonitored,omitempty" jsonschema:"include unmonitored films"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type calendarOut struct {
 		Start  string        `json:"start"`
 		End    string        `json:"end"`
 		Movies []calendarRow `json:"movies" jsonschema:"soonest first"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "calendar_list",
@@ -69,7 +69,7 @@ func registerCalendarTools(r *registry) {
 		slices.SortStableFunc(rows, func(a, b calendarRow) int { return strings.Compare(firstDate(a.Releases), firstDate(b.Releases)) })
 
 		out := calendarOut{Start: start.Format(time.DateOnly), End: end.Format(time.DateOnly)}
-		out.Movies, out.pageOut = pageRows(rows, in.pageIn)
+		out.Movies, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})

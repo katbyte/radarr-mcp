@@ -384,17 +384,22 @@ func TestAuditUntrackedFiles(t *testing.T) {
 	}
 }
 
-// The collection gaps: the library holds one of The Matrix Collection's four
-// films, and every film of the other collections it touches (Heat 2, only
-// announced, is not a gap until it is released).
+// The collection gaps: the library holds one of The Matrix Collection's four films and two of Dune's three, Dune: Part Three having opened in
+// December 2026, and every film of the other collections it touches (Heat 2, only announced, is not a gap until it is released).
 func TestAuditCollectionGaps(t *testing.T) {
 	out := suite.Call(t, "audit_collection_gaps", nil)
-	f := acctest.Rows(t, out["findings"], "findings")
-	if len(f) != 1 || acctest.Str(f[0]["title"]) != "The Matrix Collection" ||
-		acctest.Str(f[0]["detail"]) != "holds 1 of 4: missing The Matrix Reloaded (2003), The Matrix Revolutions (2003), The Matrix Resurrections (2021)" {
+	if got := findings(t, out); !slices.Equal(got, []string{"Dune Collection", "The Matrix Collection"}) {
 		t.Fatalf("gaps = %v", out["findings"])
 	}
-	if missing := acctest.Rows(t, f[0]["missing"], "missing"); len(missing) != 3 || acctest.Num(t, missing[0]["tmdb_id"], "tmdb_id") != 604 {
+	if dune := finding(t, out, "Dune Collection"); acctest.Str(dune["detail"]) != "holds 2 of 3: missing Dune: Part Three (2026)" {
+		t.Errorf("Dune = %v", dune)
+	}
+
+	matrix := finding(t, out, "The Matrix Collection")
+	if acctest.Str(matrix["detail"]) != "holds 1 of 4: missing The Matrix Reloaded (2003), The Matrix Revolutions (2003), The Matrix Resurrections (2021)" {
+		t.Errorf("The Matrix = %v", matrix)
+	}
+	if missing := acctest.Rows(t, matrix["missing"], "missing"); len(missing) != 3 || acctest.Num(t, missing[0]["tmdb_id"], "tmdb_id") != 604 {
 		t.Errorf("missing = %v", missing)
 	}
 	with := suite.Call(t, "audit_collection_gaps", map[string]any{"include_unreleased": true})

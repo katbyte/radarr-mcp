@@ -333,6 +333,8 @@ func (r *registry) queued() *mcpregistry.Registry {
 			// the line written for a write shows a thing's switches, a record's values and Radarr's own settings as they were sent, and blanks everything under a provider's settings
 			ShownArguments: shownArguments,
 			BlankAddresses: radarrSaid,
+			// a tool's schemas are built on its first call, so an idle server holds a fraction of the memory; the server must be made with server.FixedTools
+			SchemasOnFirstCall: true,
 		})
 	}
 

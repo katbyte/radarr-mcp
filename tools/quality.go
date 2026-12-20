@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -105,12 +106,12 @@ func registerQualityTools(r *registry) {
 
 	type profileListOut struct {
 		Profiles []profileRow `json:"profiles"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "qualityprofile_list",
 		Description: "List the quality profiles films are held to: the qualities each allows (best first), the cutoff it stops upgrading at, whether it upgrades at all, the custom formats it scores, and how many films are on it.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, profileListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, profileListOut, error) {
 		res, err := client.GetQualityProfile(ctx)
 		if err != nil {
 			return nil, profileListOut{}, err
@@ -124,8 +125,8 @@ func registerQualityTools(r *registry) {
 			m := &movies[i]
 			counts[m.QualityProfileId]++
 		}
-		page, paged := pageRows(res.Answer, in)
-		out := profileListOut{Profiles: make([]profileRow, 0, len(page)), pageOut: paged}
+		page, paged := mcpregistry.Page(res.Answer, in)
+		out := profileListOut{Profiles: make([]profileRow, 0, len(page)), PageOut: paged}
 		for i := range page {
 			out.Profiles = append(out.Profiles, profileOf(&page[i], counts[page[i].Id]))
 		}
@@ -190,19 +191,19 @@ func registerQualityTools(r *registry) {
 
 	type definitionListOut struct {
 		Definitions []definitionRow `json:"definitions" jsonschema:"worst quality first"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "qualitydefinition_list",
 		Description: "List the qualities Radarr knows, worst first, with the size limits each allows in MB per minute of runtime: a release outside them is not grabbed, and audit_size finds files outside them.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, definitionListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, definitionListOut, error) {
 		rows, err := definitions(ctx, client)
 		if err != nil {
 			return nil, definitionListOut{}, err
 		}
 
 		out := definitionListOut{}
-		out.Definitions, out.pageOut = pageRows(rows, in)
+		out.Definitions, out.PageOut = mcpregistry.Page(rows, in)
 
 		return nil, out, nil
 	})
@@ -279,12 +280,12 @@ func registerQualityTools(r *registry) {
 	}
 	type formatListOut struct {
 		Formats []formatRow `json:"formats"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "customformat_list",
 		Description: "List the custom formats Radarr scores releases and files by (HDR, a release group, a codec, an edition), what each matches, and the score each quality profile gives it.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, formatListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, formatListOut, error) {
 		formats, err := client.GetCustomFormat(ctx)
 		if err != nil {
 			return nil, formatListOut{}, err
@@ -293,8 +294,8 @@ func registerQualityTools(r *registry) {
 		if err != nil {
 			return nil, formatListOut{}, err
 		}
-		page, paged := pageRows(formats.Answer, in)
-		out := formatListOut{Formats: make([]formatRow, 0, len(page)), pageOut: paged}
+		page, paged := mcpregistry.Page(formats.Answer, in)
+		out := formatListOut{Formats: make([]formatRow, 0, len(page)), PageOut: paged}
 		for _, f := range page {
 			row := formatRow{ID: f.Id, Name: f.Name}
 			for _, s := range f.Specifications {

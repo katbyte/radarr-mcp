@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -294,7 +295,7 @@ func registerProviderFamilyTools(r *registry) (kinds map[string]kindDescriber, o
 		Trending        bool `json:"trending,omitempty"        jsonschema:"also the films trending on TMDB now"`
 		Popular         bool `json:"popular,omitempty"         jsonschema:"also the films most popular on TMDB now"`
 		NewOnly         bool `json:"new_only,omitempty"        jsonschema:"only films the library does not hold and no exclusion keeps out: what the lists would add"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type listedRow struct {
 		Title          string   `json:"title"`
@@ -310,7 +311,7 @@ func registerProviderFamilyTools(r *registry) (kinds map[string]kindDescriber, o
 	}
 	type listedOut struct {
 		Movies []listedRow `json:"movies"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "importlist_movies",
@@ -343,7 +344,7 @@ func registerProviderFamilyTools(r *registry) (kinds map[string]kindDescriber, o
 		slices.SortStableFunc(rows, func(a, b listedRow) int { return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)) })
 
 		out := listedOut{}
-		out.Movies, out.pageOut = pageRows(rows, in.pageIn)
+		out.Movies, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})

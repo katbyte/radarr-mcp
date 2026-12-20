@@ -29,7 +29,7 @@ func newTestClient(t *testing.T) *radarr.Client {
 func register(t *testing.T, opts Options) []string {
 	t.Helper()
 
-	names, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), opts)
+	names, err := RegisterAll(testServer(), newTestClient(t), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,11 +108,20 @@ func TestRegisterAllFilters(t *testing.T) {
 		}
 	}
 
-	if _, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), Options{Allow: []string{"bogus_*"}}); err == nil {
+	if _, err := RegisterAll(testServer(), newTestClient(t), Options{Allow: []string{"bogus_*"}}); err == nil {
 		t.Error("unknown allow pattern accepted")
 	}
-	if _, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), Options{Deny: []string{"nope"}}); err == nil {
+	if _, err := RegisterAll(testServer(), newTestClient(t), Options{Deny: []string{"nope"}}); err == nil {
 		t.Error("unknown deny pattern accepted")
+	}
+}
+
+// Each tool's schemas are built on its first call, so one only building can fault would fail a caller: every tool is built here instead.
+func TestSchemasBuild(t *testing.T) {
+	t.Parallel()
+
+	if err := queuedFor(newTestClient(t), Options{}).queued().CheckSchemas(); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -224,7 +233,7 @@ func TestToolsetsPartition(t *testing.T) {
 		t.Errorf("all registered %d tools, want %d", len(got), len(register(t, Options{})))
 	}
 
-	if _, err := RegisterAll(mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil), newTestClient(t), Options{Toolsets: []string{"nope"}}); err == nil {
+	if _, err := RegisterAll(testServer(), newTestClient(t), Options{Toolsets: []string{"nope"}}); err == nil {
 		t.Error("unknown toolset accepted")
 	} else if !strings.Contains(err.Error(), "curation") || !strings.Contains(err.Error(), "rootfolder") {
 		t.Errorf("the error should name the sets and families: %v", err)

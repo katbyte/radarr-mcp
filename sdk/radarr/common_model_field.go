@@ -2,6 +2,15 @@
 
 package radarr
 
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/katbyte/pandorest/client"
+)
+
 // Field is the "Field" schema.
 type Field struct {
 	Advanced                    *bool          `json:"advanced,omitempty"`
@@ -21,4 +30,72 @@ type Field struct {
 	Type                        string         `json:"type,omitempty"`
 	Unit                        string         `json:"unit,omitempty"`
 	Value                       any            `json:"value,omitempty"`
+}
+
+// FieldNamed is the one of the settings with the name, ignoring case and underscores, or nil.
+func FieldNamed(settings []Field, name string) *Field {
+	for i := range settings {
+		if client.SameSetting(settings[i].Name, name) {
+			return &settings[i]
+		}
+	}
+
+	return nil
+}
+
+// FieldText is the value of the one of the settings with the name as text, "" when it has none.
+func FieldText(settings []Field, name string) string {
+	if s := FieldNamed(settings, name); s != nil {
+		return client.SettingText(s.Value)
+	}
+
+	return ""
+}
+
+// FieldNumber is the value of the one of the settings with the name as a number, and whether it holds one.
+func FieldNumber(settings []Field, name string) (float64, bool) {
+	if s := FieldNamed(settings, name); s != nil {
+		return client.SettingNumber(s.Value)
+	}
+
+	return 0, false
+}
+
+// FieldNumbers is the value of the one of the settings with the name as a list of whole numbers.
+func FieldNumbers(settings []Field, name string) []int {
+	if s := FieldNamed(settings, name); s != nil {
+		return client.SettingNumbers(s.Value)
+	}
+
+	return nil
+}
+
+// SetFields sets each of the settings values names to its value, made what the setting holds as client.SettingValue makes it. A
+// name no setting has is an error listing the ones there are, so a typo cannot quietly save nothing.
+func SetFields(settings []Field, values map[string]any) error {
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		s := FieldNamed(settings, name)
+		if s == nil {
+			have := make([]string, 0, len(settings))
+			for i := range settings {
+				if !strings.EqualFold(settings[i].Type, "info") {
+					have = append(have, settings[i].Name)
+				}
+			}
+
+			return fmt.Errorf("no setting %q (have: %s)", name, strings.Join(have, ", "))
+		}
+
+		choices := make([]client.Choice, 0, len(s.SelectOptions))
+		for _, o := range s.SelectOptions {
+			choices = append(choices, client.Choice{Name: o.Name, Value: o.Value})
+		}
+		v, err := client.SettingValue(s.Type, choices, values[name])
+		if err != nil {
+			return fmt.Errorf("setting %s: %w", s.Name, err)
+		}
+		s.Value = v
+	}
+
+	return nil
 }

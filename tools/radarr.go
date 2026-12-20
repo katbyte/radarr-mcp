@@ -7,10 +7,8 @@ package tools
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"regexp"
 	"slices"
@@ -19,7 +17,6 @@ import (
 	"time"
 	"unicode"
 
-	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/outside"
 	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
@@ -624,91 +621,6 @@ func outsideName(s string) string { return outside.Text(s, nameLimit) }
 
 // outsideProse is running text that came from outside, made safe to show.
 func outsideProse(s string) string { return outside.Text(s, proseLimit) }
-
-const (
-	// defaultLimit is a page of a list asked for with no limit.
-	defaultLimit = 100
-	// maxLimit caps a page: a limit of a million is one call reading a whole
-	// library into a client's context.
-	maxLimit = 1000
-)
-
-// pageIn is how every list is paged: the same limit and offset whatever is
-// listed, so a client that has paged one list can page them all.
-type pageIn struct {
-	Limit  int `json:"limit,omitempty"  jsonschema:"rows to return, default 100, at most 1000"`
-	Offset int `json:"offset,omitempty" jsonschema:"rows to skip: a previous page's next_offset"`
-}
-
-// pageOut is what every list answers beside its rows: how many there are in
-// all, where this page starts, and where the next one does.
-type pageOut struct {
-	Total      int `json:"total"                 jsonschema:"rows there are in all, of which this page is a slice"`
-	Offset     int `json:"offset"                jsonschema:"where this page starts"`
-	NextOffset int `json:"next_offset,omitempty" jsonschema:"pass back as offset for the next page; absent on the last"`
-}
-
-// args settles the limit and offset the way every list takes them: the
-// default when no limit is given, never more than maxLimit, never before the
-// start.
-func (p pageIn) args() (limit, offset int) {
-	return min(mcpregistry.LimitOr(p.Limit, defaultLimit), maxLimit), max(p.Offset, 0)
-}
-
-// pageRows is one page of a list held whole: at most limit rows from offset,
-// and where they sit in the whole.
-func pageRows[T any](all []T, in pageIn) ([]T, pageOut) {
-	limit, offset := in.args()
-	from := min(offset, len(all))
-	rows := all[from:min(from+limit, len(all))]
-
-	return rows, pageOut{Total: len(all), Offset: offset, NextOffset: mcpregistry.NextOffset(offset, len(rows), len(all))}
-}
-
-// window reads limit rows from offset out of a listing Radarr pages by page
-// number, with how many there are in all. An offset that is not a whole
-// number of pages falls inside one, so the page it falls in and the next are
-// read and cut to the rows asked for: dividing it by the limit would round it
-// down and answer rows before it. fetch is given the page, counted from 1.
-func window[T any](in pageIn, fetch func(page, size int) ([]T, int, error)) ([]T, pageOut, error) {
-	limit, offset := in.args()
-	first := offset / limit
-	rows, total, err := fetch(first+1, limit)
-	if err != nil {
-		return nil, pageOut{}, err
-	}
-	if skip := offset - first*limit; skip > 0 {
-		if (first+1)*limit < total {
-			more, _, err := fetch(first+2, limit)
-			if err != nil {
-				return nil, pageOut{}, err
-			}
-			rows = append(rows, more...)
-		}
-		rows = rows[min(skip, len(rows)):]
-		rows = rows[:min(limit, len(rows))]
-	}
-
-	return rows, pageOut{Total: total, Offset: offset, NextOffset: mcpregistry.NextOffset(offset, len(rows), total)}, nil
-}
-
-// decodeBody decodes a response's JSON body into v, for the operations whose
-// document declares no answer but whose server sends one. The base client
-// buffers bodies, so this can read one a generated method has already read.
-func decodeBody(resp *http.Response, v any) error {
-	if resp == nil || resp.Body == nil {
-		return errors.New("no response body")
-	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	if strings.TrimSpace(string(body)) == "" {
-		return errors.New("an empty response body")
-	}
-
-	return json.Unmarshal(body, v)
-}
 
 // detailsClash is Radarr refusing a film because another of its own jobs is saving the same film's details at that moment.
 func detailsClash(err error) bool {

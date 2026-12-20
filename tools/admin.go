@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -189,12 +190,12 @@ func registerAdminTools(r *registry) {
 		Mechanism       string      `json:"mechanism,omitempty"   jsonschema:"how this install is updated; docker means pull a newer image rather than update in place"`
 		Updates         []updateRow `json:"updates"               jsonschema:"newest first"`
 		Unavailable     string      `json:"unavailable,omitempty" jsonschema:"why the list is empty: Radarr could not reach its update service"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "server_updates",
 		Description: "The Radarr releases newer than, and up to, the one installed, with what each added and fixed, and whether this install is behind. task_run with ApplicationUpdate installs the newest where Radarr updates itself; a Docker install is updated by pulling a newer image.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, updatesOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, updatesOut, error) {
 		st, err := c.GetSystemStatus(ctx)
 		if err != nil {
 			return nil, updatesOut{}, err
@@ -225,7 +226,7 @@ func registerAdminTools(r *registry) {
 			}
 			rows = append(rows, row)
 		}
-		out.Updates, out.pageOut = pageRows(rows, in)
+		out.Updates, out.PageOut = mcpregistry.Page(rows, in)
 
 		return nil, out, nil
 	})
@@ -280,7 +281,7 @@ func registerAdminTools(r *registry) {
 	type browseIn struct {
 		Path  string `json:"path,omitempty"  jsonschema:"the folder to look in, as Radarr sees it (inside its container, when it runs in one); default the top, which lists the drives or the root's folders"`
 		Files bool   `json:"files,omitempty" jsonschema:"list the files in it as well as the folders"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type browseRow struct {
 		Name string `json:"name"`
@@ -292,7 +293,7 @@ func registerAdminTools(r *registry) {
 		Path    string      `json:"path"`
 		Parent  string      `json:"parent,omitempty" jsonschema:"the folder above, to pass back as path"`
 		Entries []browseRow `json:"entries"          jsonschema:"folders first, then files, each by name"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "filesystem_browse",
@@ -317,7 +318,7 @@ func registerAdminTools(r *registry) {
 		}
 
 		out := browseOut{Path: in.Path, Parent: folder.Parent}
-		out.Entries, out.pageOut = pageRows(rows, in.pageIn)
+		out.Entries, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})

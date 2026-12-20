@@ -16,6 +16,7 @@ import (
 
 	"github.com/katbyte/go-kt/mcp/acctest"
 	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/go-kt/version"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -185,7 +186,7 @@ func session(t *testing.T, f *fakeRadarr, opts Options) *mcp.ClientSession {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil)
+	srv := testServer()
 	opts.Toolsets = []string{"all"}
 	if _, err := RegisterAll(srv, client, opts); err != nil {
 		t.Fatal(err)
@@ -199,12 +200,17 @@ func session(t *testing.T, f *fakeRadarr, opts Options) *mcp.ClientSession {
 func hostRegistry(t *testing.T, r *registry) *mcp.ClientSession {
 	t.Helper()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, nil)
+	srv := testServer()
 	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableDelete: true}); err != nil {
 		t.Fatal(err)
 	}
 
 	return connect(t, srv)
+}
+
+// testServer is an MCP server made as serve makes one, for tools that build their schemas on first call.
+func testServer() *mcp.Server {
+	return mcp.NewServer(&mcp.Implementation{Name: "t", Version: "0"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
 }
 
 // connect opens an in-memory MCP client on a server.
@@ -774,6 +780,29 @@ func TestMovieAddRefuses(t *testing.T) {
 	mustFail(t, cs, "movie_add", map[string]any{"movie": "Heat 1995", "quality_profile": "HD-1080p"}, `no film on TMDB is titled "Heat 1995"`)
 	if n := len(f.requests(http.MethodPost, "/api/v3/movie")); n != 0 {
 		t.Errorf("a refused add posted %d films", n)
+	}
+}
+
+// movie_add waits for the refresh Radarr starts for the new film, read from the command list, and answers with the film once it is done.
+func TestMovieAddWaitsForRefresh(t *testing.T) {
+	t.Parallel()
+
+	f := newFakeRadarr(t)
+	f.library(movie(1, "Alien", 1979, "Bluray-1080p", "1920x1080", "1:57:00"), movie(2, "Heat", 1995, "", "", ""))
+	f.answer("GET /api/v3/movie/lookup/tmdb", http.StatusOK, map[string]any{"title": "Heat", "year": 1995, "tmdbId": 949})
+	f.answer("POST /api/v3/movie", http.StatusCreated, map[string]any{"id": 2, "title": "Heat", "year": 1995, "tmdbId": 949})
+	f.answer("GET /api/v3/command", http.StatusOK, []any{map[string]any{"id": 5, "name": "RefreshMovie", "status": "completed", "body": map[string]any{"movieIds": []int{2}}}})
+	cs := session(t, f, Options{})
+
+	out, errText := run(t, cs, "movie_add", map[string]any{"movie": "tmdb:949", "quality_profile": "HD-1080p"})
+	if errText != "" {
+		t.Fatal(errText)
+	}
+	if out["title"] != "Heat" {
+		t.Errorf("answered %v, not Heat", out["title"])
+	}
+	if n := len(f.requests(http.MethodPost, "/api/v3/command")); n != 0 {
+		t.Errorf("started %d commands of its own beside Radarr's refresh", n)
 	}
 }
 

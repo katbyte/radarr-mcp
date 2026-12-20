@@ -62,7 +62,7 @@ type diskRow struct {
 
 type logsIn struct {
 	Level string `json:"level,omitempty" jsonschema:"only entries at this level or worse: trace, debug, info, warn, error or fatal; default info"`
-	pageIn
+	mcpregistry.PageIn
 }
 
 type logRow struct {
@@ -211,7 +211,7 @@ func registerServerTools(r *registry) {
 
 	type logsOut struct {
 		Entries []logRow `json:"entries" jsonschema:"newest first, at the level asked for or worse"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "server_logs",
@@ -224,7 +224,7 @@ func registerServerTools(r *registry) {
 		if !slices.Contains(logLevels, level) {
 			return nil, logsOut{}, fmt.Errorf("level %q: want one of %s", in.Level, strings.Join(logLevels, ", "))
 		}
-		records, paged, err := window(in.pageIn, func(page, size int) ([]radarr.LogResource, int, error) {
+		records, paged, err := mcpregistry.Window(in.PageIn, func(page, size int) ([]radarr.LogResource, int, error) {
 			res, err := client.GetLog(ctx, radarr.GetLogOptions{Page: new(page), PageSize: new(size), SortKey: "time", SortDirection: radarr.SortDirectionDescending, Level: level})
 			if err != nil {
 				return nil, 0, err
@@ -235,7 +235,7 @@ func registerServerTools(r *registry) {
 		if err != nil {
 			return nil, logsOut{}, err
 		}
-		out := logsOut{Entries: make([]logRow, 0, len(records)), pageOut: paged}
+		out := logsOut{Entries: make([]logRow, 0, len(records)), PageOut: paged}
 		for _, l := range records {
 			out.Entries = append(out.Entries, logRow{Time: shownTime(l.Time), Level: l.Level, Logger: l.Logger, Message: outsideProse(l.Message), Exception: firstLines(l.Exception, 5)})
 		}

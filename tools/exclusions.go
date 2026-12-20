@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -39,12 +40,12 @@ func registerExclusionTools(r *registry) {
 
 	type exclusionListOut struct {
 		Exclusions []exclusionRow `json:"exclusions"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "exclusion_list",
 		Description: "List the films on Radarr's import list exclusions: ones an import list or a monitored collection will never add, because someone removed them and said so.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, exclusionListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, exclusionListOut, error) {
 		all, err := exclusions(ctx, client)
 		if err != nil {
 			return nil, exclusionListOut{}, err
@@ -56,7 +57,7 @@ func registerExclusionTools(r *registry) {
 		slices.SortFunc(rows, func(a, b exclusionRow) int { return strings.Compare(a.Title, b.Title) })
 
 		out := exclusionListOut{}
-		out.Exclusions, out.pageOut = pageRows(rows, in)
+		out.Exclusions, out.PageOut = mcpregistry.Page(rows, in)
 
 		return nil, out, nil
 	})

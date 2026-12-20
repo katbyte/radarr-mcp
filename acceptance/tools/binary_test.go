@@ -142,20 +142,13 @@ func listed(t *testing.T, cs *mcp.ClientSession) []string {
 	return names
 }
 
-// callOn calls a tool on a session and returns its structured result.
+// callOn calls a tool on a session and returns its structured result, checked against what the tool says it answers, as the suite's own calls are.
 func callOn(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any) map[string]any {
 	t.Helper()
 
-	res, err := cs.CallTool(t.Context(), &mcp.CallToolParams{Name: name, Arguments: args})
+	out, err := acctest.Over(t.Context(), cs).Invoke(name, args)
 	if err != nil {
-		t.Fatalf("%s: %v", name, err)
-	}
-	if res.IsError {
-		t.Fatalf("%s: %v", name, res.Content)
-	}
-	out, ok := acctest.Answer(res.StructuredContent)
-	if !ok {
-		t.Fatalf("%s: structured content is %T", name, res.StructuredContent)
+		t.Fatal(err)
 	}
 
 	return out

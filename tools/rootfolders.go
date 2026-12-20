@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -62,12 +63,12 @@ func registerRootFolderTools(r *registry) {
 	client := r.client
 
 	type rootFolderListIn struct {
-		pageIn
+		mcpregistry.PageIn
 		Unmapped bool `json:"unmapped,omitempty" jsonschema:"also name the folders in each that no film is in the library for"`
 	}
 	type rootFolderListOut struct {
 		RootFolders []rootFolderRow `json:"root_folders"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "rootfolder_list",
@@ -79,7 +80,7 @@ func registerRootFolderTools(r *registry) {
 		}
 
 		out := rootFolderListOut{}
-		out.RootFolders, out.pageOut = pageRows(rows, in.pageIn)
+		out.RootFolders, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})

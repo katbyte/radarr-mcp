@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -96,11 +97,11 @@ func registerCollectionTools(r *registry) {
 	type collectionListIn struct {
 		MissingOnly       bool `json:"missing_only,omitempty"       jsonschema:"only collections the library holds some but not all of"`
 		IncludeUnreleased bool `json:"include_unreleased,omitempty" jsonschema:"count announced films as missing too"`
-		pageIn
+		mcpregistry.PageIn
 	}
 	type collectionListOut struct {
 		Collections []collectionRow `json:"collections"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name: "collection_list",
@@ -126,7 +127,7 @@ func registerCollectionTools(r *registry) {
 		slices.SortFunc(rows, func(a, b collectionRow) int { return strings.Compare(a.Title, b.Title) })
 
 		out := collectionListOut{}
-		out.Collections, out.pageOut = pageRows(rows, in.pageIn)
+		out.Collections, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
 		return nil, out, nil
 	})

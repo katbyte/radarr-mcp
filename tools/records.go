@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/katbyte/go-kt/lock"
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/go-kt/text"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -59,11 +61,11 @@ func (k *recordKind[T]) all(ctx context.Context) ([]map[string]any, error) {
 	}
 	out := make([]map[string]any, 0, len(list))
 	for i := range list {
-		m, err := asMap(list[i])
+		m, err := client.ToMap(list[i])
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, whole[T](m))
+		out = append(out, client.Whole[T](m))
 	}
 
 	return out, nil
@@ -173,7 +175,7 @@ func buildConditions(kinds []conditionKind, asked []conditionRow) ([]map[string]
 		}
 
 		fields := slices.Clone(kind.Fields)
-		if err := setFields(fields, a.Settings); err != nil {
+		if err := radarr.SetFields(fields, a.Settings); err != nil {
 			return nil, fmt.Errorf("condition %s: %w", a.Kind, err)
 		}
 		name := strings.TrimSpace(a.Name)
@@ -210,7 +212,7 @@ func describeConditions(kinds []conditionKind, noun, kind string) (kindDoc, erro
 // API gives them. A name the record does not have is an error that lists the
 // ones it does; what the tools take by another argument is refused with which.
 func setValues[T any](values, asked map[string]any, noun string) error {
-	names := namesOf[T]()
+	names := client.Names[T]()
 	for _, name := range sortedKeys(asked) {
 		i := slices.IndexFunc(names, func(n string) bool { return strings.EqualFold(n, strings.TrimSpace(name)) })
 		switch {
@@ -231,7 +233,7 @@ func setValues[T any](values, asked map[string]any, noun string) error {
 
 type recordListOut struct {
 	Items []map[string]any `json:"items"`
-	pageOut
+	mcpregistry.PageOut
 }
 
 type recordOut struct {
@@ -353,7 +355,7 @@ type recordDeleteIn struct {
 // kind of record.
 func registerRecordTools[T any](r *registry, k *recordKind[T]) {
 	c := r.client
-	tagged := slices.Contains(namesOf[T](), "tags")
+	tagged := slices.Contains(client.Names[T](), "tags")
 
 	// fill writes what an add or an edit was given into a record read as a map
 	fill := func(ctx context.Context, m, values map[string]any, tags []string, conditions []conditionRow) error {
@@ -382,7 +384,7 @@ func registerRecordTools[T any](r *registry, k *recordKind[T]) {
 		return nil
 	}
 	saved := func(ctx context.Context, made *T) (recordOut, error) {
-		m, err := asMap(made)
+		m, err := client.ToMap(made)
 		if err != nil {
 			return recordOut{}, err
 		}
@@ -391,14 +393,14 @@ func registerRecordTools[T any](r *registry, k *recordKind[T]) {
 			return recordOut{}, err
 		}
 
-		return recordOut{Saved: shownRecord(whole[T](m), lk)}, nil
+		return recordOut{Saved: shownRecord(client.Whole[T](m), lk)}, nil
 	}
 
 	if !k.listed {
 		add(r, readTool, &mcp.Tool{
 			Name:        k.family + "_list",
 			Description: fmt.Sprintf("List the %s: %s Each is shown with its id and its values by the names %s_edit takes: %s.", k.plural, k.does, k.family, k.takes),
-		}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, recordListOut, error) {
+		}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, recordListOut, error) {
 			all, err := k.all(ctx)
 			if err != nil {
 				return nil, recordListOut{}, err
@@ -407,8 +409,8 @@ func registerRecordTools[T any](r *registry, k *recordKind[T]) {
 			if err != nil {
 				return nil, recordListOut{}, err
 			}
-			page, paged := pageRows(all, in)
-			out := recordListOut{Items: make([]map[string]any, 0, len(page)), pageOut: paged}
+			page, paged := mcpregistry.Page(all, in)
+			out := recordListOut{Items: make([]map[string]any, 0, len(page)), PageOut: paged}
 			for _, m := range page {
 				out.Items = append(out.Items, shownRecord(m, lk))
 			}
@@ -590,11 +592,11 @@ func registerRecordKindTools(r *registry) map[string]kindDescriber {
 		}
 		out := recordListOut{Items: make([]map[string]any, 0, len(res.Answer)), Total: len(res.Answer)}
 		for i := range res.Answer {
-			m, err := asMap(res.Answer[i])
+			m, err := client.ToMap(res.Answer[i])
 			if err != nil {
 				return nil, recordListOut{}, err
 			}
-			out.Items = append(out.Items, shownRecord(whole[radarr.DelayProfileResource](m), lk))
+			out.Items = append(out.Items, shownRecord(client.Whole[radarr.DelayProfileResource](m), lk))
 		}
 
 		return nil, out, nil

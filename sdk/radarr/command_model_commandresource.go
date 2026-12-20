@@ -2,6 +2,8 @@
 
 package radarr
 
+import "github.com/katbyte/pandorest/client"
+
 // CommandResource is the "CommandResource" schema.
 type CommandResource struct {
 	// the command's own fields, which depend on its name
@@ -31,3 +33,83 @@ func (m CommandResource) GetName() string { return m.Name }
 
 // GetId is the record's Id, for code that handles records of several types alike.
 func (m CommandResource) GetId() int { return m.Id }
+
+// AsApplicationUpdateCommand reads the body the command was queued with as the ApplicationUpdate command, or an error for another command.
+func (m CommandResource) AsApplicationUpdateCommand() (ApplicationUpdateCommand, error) {
+	return client.CommandAs[ApplicationUpdateCommand](m.Name, "ApplicationUpdate", m.Body)
+}
+
+// AsBackupCommand reads the body the command was queued with as the Backup command, or an error for another command.
+func (m CommandResource) AsBackupCommand() (BackupCommand, error) {
+	return client.CommandAs[BackupCommand](m.Name, "Backup", m.Body)
+}
+
+// AsCheckHealthCommand reads the body the command was queued with as the CheckHealth command, or an error for another command.
+func (m CommandResource) AsCheckHealthCommand() (CheckHealthCommand, error) {
+	return client.CommandAs[CheckHealthCommand](m.Name, "CheckHealth", m.Body)
+}
+
+// AsCleanUpRecycleBinCommand reads the body the command was queued with as the CleanUpRecycleBin command, or an error for another command.
+func (m CommandResource) AsCleanUpRecycleBinCommand() (CleanUpRecycleBinCommand, error) {
+	return client.CommandAs[CleanUpRecycleBinCommand](m.Name, "CleanUpRecycleBin", m.Body)
+}
+
+// AsCutOffUnmetMoviesSearchCommand reads the body the command was queued with as the CutOffUnmetMoviesSearch command, or an error for another command.
+func (m CommandResource) AsCutOffUnmetMoviesSearchCommand() (CutOffUnmetMoviesSearchCommand, error) {
+	return client.CommandAs[CutOffUnmetMoviesSearchCommand](m.Name, "CutOffUnmetMoviesSearch", m.Body)
+}
+
+// AsHousekeepingCommand reads the body the command was queued with as the Housekeeping command, or an error for another command.
+func (m CommandResource) AsHousekeepingCommand() (HousekeepingCommand, error) {
+	return client.CommandAs[HousekeepingCommand](m.Name, "Housekeeping", m.Body)
+}
+
+// AsImportListSyncCommand reads the body the command was queued with as the ImportListSync command, or an error for another command.
+func (m CommandResource) AsImportListSyncCommand() (ImportListSyncCommand, error) {
+	return client.CommandAs[ImportListSyncCommand](m.Name, "ImportListSync", m.Body)
+}
+
+// AsManualImportCommand reads the body the command was queued with as the ManualImport command, or an error for another command.
+func (m CommandResource) AsManualImportCommand() (ManualImportCommand, error) {
+	return client.CommandAs[ManualImportCommand](m.Name, "ManualImport", m.Body)
+}
+
+// AsMissingMoviesSearchCommand reads the body the command was queued with as the MissingMoviesSearch command, or an error for another command.
+func (m CommandResource) AsMissingMoviesSearchCommand() (MissingMoviesSearchCommand, error) {
+	return client.CommandAs[MissingMoviesSearchCommand](m.Name, "MissingMoviesSearch", m.Body)
+}
+
+// AsMoviesSearchCommand reads the body the command was queued with as the MoviesSearch command, or an error for another command.
+func (m CommandResource) AsMoviesSearchCommand() (MoviesSearchCommand, error) {
+	return client.CommandAs[MoviesSearchCommand](m.Name, "MoviesSearch", m.Body)
+}
+
+// AsRefreshCollectionsCommand reads the body the command was queued with as the RefreshCollections command, or an error for another command.
+func (m CommandResource) AsRefreshCollectionsCommand() (RefreshCollectionsCommand, error) {
+	return client.CommandAs[RefreshCollectionsCommand](m.Name, "RefreshCollections", m.Body)
+}
+
+// AsRefreshMonitoredDownloadsCommand reads the body the command was queued with as the RefreshMonitoredDownloads command, or an error for another command.
+func (m CommandResource) AsRefreshMonitoredDownloadsCommand() (RefreshMonitoredDownloadsCommand, error) {
+	return client.CommandAs[RefreshMonitoredDownloadsCommand](m.Name, "RefreshMonitoredDownloads", m.Body)
+}
+
+// AsRefreshMovieCommand reads the body the command was queued with as the RefreshMovie command, or an error for another command.
+func (m CommandResource) AsRefreshMovieCommand() (RefreshMovieCommand, error) {
+	return client.CommandAs[RefreshMovieCommand](m.Name, "RefreshMovie", m.Body)
+}
+
+// AsRenameFilesCommand reads the body the command was queued with as the RenameFiles command, or an error for another command.
+func (m CommandResource) AsRenameFilesCommand() (RenameFilesCommand, error) {
+	return client.CommandAs[RenameFilesCommand](m.Name, "RenameFiles", m.Body)
+}
+
+// AsRescanMovieCommand reads the body the command was queued with as the RescanMovie command, or an error for another command.
+func (m CommandResource) AsRescanMovieCommand() (RescanMovieCommand, error) {
+	return client.CommandAs[RescanMovieCommand](m.Name, "RescanMovie", m.Body)
+}
+
+// AsRssSyncCommand reads the body the command was queued with as the RssSync command, or an error for another command.
+func (m CommandResource) AsRssSyncCommand() (RssSyncCommand, error) {
+	return client.CommandAs[RssSyncCommand](m.Name, "RssSync", m.Body)
+}

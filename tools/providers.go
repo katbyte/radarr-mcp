@@ -3,11 +3,12 @@ package tools
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -50,13 +51,12 @@ type testResult struct {
 
 // failuresOf reads the validation failures a test of one provider answers
 // 400 with, or the error itself when the answer has none.
-func failuresOf(resp *http.Response, err error) []radarr.ValidationFailure {
-	var failures []radarr.ValidationFailure
-	if decodeBody(resp, &failures) != nil || len(failures) == 0 {
-		failures = append(failures, radarr.ValidationFailure{ErrorMessage: err.Error()})
+func failuresOf(err error) []radarr.ValidationFailure {
+	if failures, ok := client.ErrorBody[[]radarr.ValidationFailure](err); ok && len(failures) > 0 {
+		return failures
 	}
 
-	return failures
+	return []radarr.ValidationFailure{{ErrorMessage: err.Error()}}
 }
 
 // isWarning reports whether a failure is only a warning. A test of one
@@ -92,12 +92,12 @@ func registerProviderTools(r *registry) {
 
 	type indexerListOut struct {
 		Indexers []indexerRow `json:"indexers"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "indexer_list",
 		Description: "List the indexers Radarr searches for releases: what kind each is, whether it is used for the RSS sync, automatic and interactive searches, its priority, and the tags that limit it to some films.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, indexerListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, indexerListOut, error) {
 		res, err := c.GetIndexer(ctx)
 		if err != nil {
 			return nil, indexerListOut{}, err
@@ -119,7 +119,7 @@ func registerProviderTools(r *registry) {
 		slices.SortFunc(rows, func(a, b indexerRow) int { return a.Priority - b.Priority })
 
 		out := indexerListOut{}
-		out.Indexers, out.pageOut = pageRows(rows, in)
+		out.Indexers, out.PageOut = mcpregistry.Page(rows, in)
 
 		return nil, out, nil
 	})
@@ -151,10 +151,10 @@ func registerProviderTools(r *registry) {
 		case in.Name != "" && pick == nil:
 			return nil, testOut{}, fmt.Errorf("no indexer %q; indexer_list names them", in.Name)
 		case pick != nil:
-			one, err := c.PostIndexerTest(ctx, *pick, true)
+			_, err := c.PostIndexerTest(ctx, *pick, true)
 			results = []radarr.ProviderTestAllResult{{Id: int(pick.Id), IsValid: err == nil}}
 			if err != nil {
-				results[0].ValidationFailures = failuresOf(one.HttpResponse, err)
+				results[0].ValidationFailures = failuresOf(err)
 			}
 		default:
 			// a result each, answered 400 with the same list when any of them fails: both are the answer
@@ -170,12 +170,12 @@ func registerProviderTools(r *registry) {
 
 	type downloadClientListOut struct {
 		DownloadClients []downloadClientRow `json:"download_clients"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "downloadclient_list",
 		Description: "List the download clients Radarr sends grabs to: what kind each is, whether it is enabled, its priority, whether Radarr removes finished and failed downloads from it, and the tags that limit it to some films.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, downloadClientListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, downloadClientListOut, error) {
 		res, err := c.GetDownloadClient(ctx)
 		if err != nil {
 			return nil, downloadClientListOut{}, err
@@ -197,7 +197,7 @@ func registerProviderTools(r *registry) {
 		slices.SortFunc(rows, func(a, b downloadClientRow) int { return a.Priority - b.Priority })
 
 		out := downloadClientListOut{}
-		out.DownloadClients, out.pageOut = pageRows(rows, in)
+		out.DownloadClients, out.PageOut = mcpregistry.Page(rows, in)
 
 		return nil, out, nil
 	})
@@ -223,10 +223,10 @@ func registerProviderTools(r *registry) {
 		case in.Name != "" && pick == nil:
 			return nil, testOut{}, fmt.Errorf("no download client %q; downloadclient_list names them", in.Name)
 		case pick != nil:
-			one, err := c.PostDownloadClientTest(ctx, *pick, true)
+			_, err := c.PostDownloadClientTest(ctx, *pick, true)
 			results = []radarr.ProviderTestAllResult{{Id: int(pick.Id), IsValid: err == nil}}
 			if err != nil {
-				results[0].ValidationFailures = failuresOf(one.HttpResponse, err)
+				results[0].ValidationFailures = failuresOf(err)
 			}
 		default:
 			// a result each, answered 400 with the same list when any of them fails: both are the answer

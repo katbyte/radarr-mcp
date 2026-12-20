@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -35,7 +36,7 @@ type settingsSection struct {
 // into a map so a setting can be named, and written back through the record
 // so a value of the wrong kind is refused before anything is sent.
 func sectionOf[T any](name, about string, get func(context.Context) (*T, error), put func(context.Context, int, T) error) settingsSection {
-	names := slices.DeleteFunc(namesOf[T](), func(n string) bool { return n == "id" })
+	names := slices.DeleteFunc(client.Names[T](), func(n string) bool { return n == "id" })
 
 	return settingsSection{
 		name: name, about: about, names: names,
@@ -44,12 +45,12 @@ func sectionOf[T any](name, about string, get func(context.Context) (*T, error),
 			if err != nil {
 				return nil, err
 			}
-			values, err := asMap(v)
+			values, err := client.ToMap(v)
 			if err != nil {
 				return nil, err
 			}
 
-			return whole[T](values), nil
+			return client.Whole[T](values), nil
 		},
 		write: func(ctx context.Context, values map[string]any) error {
 			v, err := fromMap[T](values, "the "+name+" settings")

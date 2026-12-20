@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	mcpregistry "github.com/katbyte/go-kt/mcp/registry"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -59,12 +60,12 @@ func registerTagTools(r *registry) {
 
 	type tagListOut struct {
 		Tags []tagRow `json:"tags"`
-		pageOut
+		mcpregistry.PageOut
 	}
 	add(r, readTool, &mcp.Tool{
 		Name:        "tag_list",
 		Description: "List Radarr's tags and what carries each: how many films, and which indexers, download clients, import lists, notifications and profiles are limited to films with it.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in pageIn) (*mcp.CallToolResult, tagListOut, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in mcpregistry.PageIn) (*mcp.CallToolResult, tagListOut, error) {
 		res, err := client.GetTagDetail(ctx)
 		if err != nil {
 			return nil, tagListOut{}, err
@@ -76,7 +77,7 @@ func registerTagTools(r *registry) {
 		slices.SortFunc(rows, func(a, b tagRow) int { return strings.Compare(a.Label, b.Label) })
 
 		out := tagListOut{}
-		out.Tags, out.pageOut = pageRows(rows, in)
+		out.Tags, out.PageOut = mcpregistry.Page(rows, in)
 
 		return nil, out, nil
 	})

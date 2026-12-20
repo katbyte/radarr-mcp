@@ -47,6 +47,8 @@ var Services = []config.Service{{
 	Paging: &config.Paging{Start: "page", Limit: "pageSize", Items: "records", Total: "totalRecords", ByPage: true},
 	// Radarr refuses a body without a property its document requires, an empty string included
 	SendRequired: true,
+	// an indexer's or a download client's settings are a list of named fields
+	Settings: "Field",
 	// Swashbuckle lists text/plain beside about a hundred JSON responses, which Radarr never sends for them
 	PreferJSON: true,
 	// a test of every provider answers 400 with the same list of results when any of them fails

@@ -4,12 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/katbyte/go-kt/outside"
+	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
@@ -19,17 +18,6 @@ import (
 // settings as a list of named fields (baseUrl, apiKey, categories...), each
 // marked with how private its value is. The tools show and take them as a map
 // by name.
-
-// field finds a field by name, ignoring case.
-func field(fields []radarr.Field, name string) *radarr.Field {
-	for i := range fields {
-		if strings.EqualFold(fields[i].Name, strings.TrimSpace(name)) {
-			return &fields[i]
-		}
-	}
-
-	return nil
-}
 
 // secretNames are the settings that hold a credential and are not named for
 // what they are: a webhook's address is itself the key, and so are the
@@ -108,75 +96,6 @@ func unset(v any) bool {
 	return false
 }
 
-// setFields writes values into fields by name, converting each to what the
-// field holds. A name there is no field for is an error that lists the ones
-// there are, so a typo cannot silently save nothing.
-func setFields(fields []radarr.Field, values map[string]any) error {
-	for _, name := range sortedKeys(values) {
-		f := field(fields, name)
-		if f == nil {
-			have := make([]string, 0, len(fields))
-			for _, x := range fields {
-				if !strings.EqualFold(x.Type, "info") {
-					have = append(have, x.Name)
-				}
-			}
-			return fmt.Errorf("no setting %q (have: %s)", name, strings.Join(have, ", "))
-		}
-		v, err := fieldValue(f, values[name])
-		if err != nil {
-			return fmt.Errorf("setting %s: %w", f.Name, err)
-		}
-		f.Value = v
-	}
-
-	return nil
-}
-
-// fieldValue converts a value a caller gave into what a field holds: a number
-// for a number field (from "2.5" as well as 2.5), true or false for a
-// checkbox, the option's value for a select given its name, and the value as
-// it is otherwise.
-func fieldValue(f *radarr.Field, v any) (any, error) {
-	if v == nil {
-		return nil, nil
-	}
-	switch strings.ToLower(f.Type) {
-	case "number":
-		if s, ok := v.(string); ok {
-			if strings.TrimSpace(s) == "" {
-				return nil, nil
-			}
-			n, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
-			if err != nil {
-				return nil, fmt.Errorf("%q is not a number", s)
-			}
-			return n, nil
-		}
-	case "checkbox":
-		if s, ok := v.(string); ok {
-			b, err := strconv.ParseBool(strings.TrimSpace(s))
-			if err != nil {
-				return nil, fmt.Errorf("%q is not true or false", s)
-			}
-			return b, nil
-		}
-	case "select":
-		if s, ok := v.(string); ok && len(f.SelectOptions) > 0 {
-			names := make([]string, 0, len(f.SelectOptions))
-			for _, o := range f.SelectOptions {
-				if strings.EqualFold(o.Name, strings.TrimSpace(s)) || strconv.Itoa(o.Value) == strings.TrimSpace(s) {
-					return o.Value, nil
-				}
-				names = append(names, o.Name)
-			}
-			return nil, fmt.Errorf("%q is not one of: %s", s, strings.Join(names, ", "))
-		}
-	}
-
-	return v, nil
-}
-
 // fieldDoc is what a field is, for a caller choosing a value for it.
 type fieldDoc struct {
 	Name        string   `json:"name"`
@@ -236,113 +155,15 @@ func sameJSON(a, b any) bool {
 // back through the client's own type before it is sent, which refuses a name
 // the record does not have and a value of the wrong kind.
 
-// asMap is a record as a map of the names Radarr's API gives its values.
-func asMap(v any) (map[string]any, error) {
-	raw, err := json.Marshal(v)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]any{}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, err
-	}
-
-	return out, nil
-}
-
 // fromMap is a record made of a map, refusing a name the record does not
 // have and a value of the wrong kind. what names the record in the error.
 func fromMap[T any](values map[string]any, what string) (T, error) {
-	var v T
-	raw, err := json.Marshal(values)
+	v, err := client.FromMap[T](values)
 	if err != nil {
-		return v, err
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&v); err != nil {
-		return v, fmt.Errorf("%s: %w (it has: %s)", what, err, strings.Join(namesOf[T](), ", "))
+		return v, fmt.Errorf("%s: %w", what, err)
 	}
 
 	return v, nil
-}
-
-// namesOf are the names Radarr's API gives a record's values, sorted.
-func namesOf[T any]() []string {
-	var names []string
-	for f := range reflect.TypeFor[T]().Fields() {
-		if tag, _, _ := strings.Cut(f.Tag.Get("json"), ","); tag != "" && tag != "-" {
-			names = append(names, tag)
-		}
-	}
-	slices.Sort(names)
-
-	return names
-}
-
-// plainNamesOf are the names of a record's values that are a single switch,
-// number or word, which is what a caller sets one at a time: its lists and
-// the records inside it are left out.
-func plainNamesOf[T any]() []string {
-	var names []string
-	for f := range reflect.TypeFor[T]().Fields() {
-		tag, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if tag == "" || tag == "-" {
-			continue
-		}
-		t := f.Type
-		if t.Kind() == reflect.Pointer {
-			t = t.Elem()
-		}
-		switch t.Kind() {
-		case reflect.Bool, reflect.String, reflect.Int, reflect.Int32, reflect.Int64, reflect.Float32, reflect.Float64:
-			names = append(names, tag)
-		default:
-		}
-	}
-	slices.Sort(names)
-
-	return names
-}
-
-// zerosOf are a record's single values at rest - a switch that is off, a
-// number at 0, a word not given - by the names Radarr's API gives them.
-func zerosOf[T any]() map[string]any {
-	out := map[string]any{}
-	for f := range reflect.TypeFor[T]().Fields() {
-		tag, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if tag == "" || tag == "-" {
-			continue
-		}
-		t := f.Type
-		if t.Kind() == reflect.Pointer {
-			t = t.Elem()
-		}
-		switch t.Kind() {
-		case reflect.Bool:
-			out[tag] = false
-		case reflect.String:
-			out[tag] = ""
-		case reflect.Int, reflect.Int32, reflect.Int64, reflect.Float32, reflect.Float64:
-			out[tag] = 0
-		default:
-		}
-	}
-
-	return out
-}
-
-// whole is a record read as a map with every single value it has. The client
-// leaves a value at rest out of what it reads, and a switch that is off is
-// still a switch: the tools show it, and compare against it.
-func whole[T any](values map[string]any) map[string]any {
-	for name, zero := range zerosOf[T]() {
-		if _, there := values[name]; !there {
-			values[name] = zero
-		}
-	}
-
-	return values
 }
 
 // isSet reports whether a value of a record read as a map is the switch true.

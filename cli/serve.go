@@ -34,11 +34,12 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 				return err
 			}
 
+			// tools that take or answer the same type share its schema once they have been called
 			srv := mcp.NewServer(&mcp.Implementation{
 				Name:    "radarr",
 				Title:   "Radarr Library Curator",
 				Version: version.Version,
-			}, &mcp.ServerOptions{Instructions: server.Instructions(tools.Instructions...)})
+			}, &mcp.ServerOptions{Instructions: server.Instructions(tools.Instructions...), Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
 
 			registered, err := tools.RegisterAll(srv, client, f.ToolOptions())
 			if err != nil {

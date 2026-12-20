@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/katbyte/go-kt/mcp/acctest"
+	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/go-kt/test/env"
 	"github.com/katbyte/go-kt/test/services/newznab"
 	"github.com/katbyte/radarr-mcp/lib/testenv"
@@ -205,7 +206,7 @@ func start() error {
 	indexer = indexers.Indexer(indexerName)
 
 	ctx = context.Background()
-	srv := mcp.NewServer(&mcp.Implementation{Name: "radarr-mcp", Version: "test"}, nil)
+	srv := mcp.NewServer(&mcp.Implementation{Name: "radarr-mcp", Version: "test"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
 	if _, err := tools.RegisterAll(srv, sdk, tools.Options{EnableDelete: true}); err != nil {
 		return err
 	}

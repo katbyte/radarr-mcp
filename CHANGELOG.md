@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (2026-12-20)
 
 ### Changed
 
 - **The licence is now AGPL-3.0.** Anyone who runs a changed copy for others over a network must share their changes.
 - **Built with Go 1.27.5, which closes a hole that let a forged certificate pass as real.**
 - **The Go client types nine more answers,** such as the filesystem browser's, that came back as raw JSON.
+- **The server holds far less memory,** idle and after reading a large library, and hands it back once quiet.
 
 ## 0.5.2 (2026-10-20)
 
