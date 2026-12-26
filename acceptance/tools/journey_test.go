@@ -1,11 +1,8 @@
 //go:build acceptance
 
-// Journeys: the tools chained the way a real session chains them, against
-// state Radarr changes underneath, and repeated. The per-tool tests prove
-// each tool answers; these prove that what one tool changed is what the next
-// one sees, that reading never changes anything, and that every audit a
-// tool can fix is cleared by that tool - a 202 from Radarr is not proof, so
-// every write here is read back.
+// Journeys: the tools chained the way a real session chains them, against state Radarr changes underneath, and repeated. The per-tool tests prove
+// each tool answers; these prove that what one tool changed is what the next one sees, that reading never changes anything, and that every audit a
+// tool can fix is cleared by that tool - a 202 from Radarr is not proof, so every write here is read back.
 package tools_test
 
 import (
@@ -26,10 +23,8 @@ import (
 	"github.com/katbyte/radarr-mcp/lib/testenv"
 )
 
-// snapshot is the state of the library a read must leave alone: every film
-// with its file, tags, profile and monitoring, the root folders, the tags,
-// the profiles and the naming settings. A root folder's free space is left
-// out: the disk it is on is shared with everything else the host does.
+// snapshot is the state of the library a read must leave alone: every film with its file, tags, profile and monitoring, the root folders, the tags,
+// the profiles and the naming settings. A root folder's free space is left out: the disk it is on is shared with everything else the host does.
 func snapshot(t *testing.T) string {
 	t.Helper()
 
@@ -57,8 +52,7 @@ func snapshot(t *testing.T) string {
 	return b.String()
 }
 
-// Every read tool, called the way a session calls it, leaves the library
-// exactly as it found it.
+// Every read tool, called the way a session calls it, leaves the library exactly as it found it.
 func TestJourneyLookupsChangeNothing(t *testing.T) {
 	before := snapshot(t)
 	for name, args := range map[string]map[string]any{
@@ -107,8 +101,7 @@ func TestJourneyLookupsChangeNothing(t *testing.T) {
 	}
 }
 
-// Every audit a tool can fix is cleared by it, and put back: the fix is read
-// back through the audit that found the problem, not taken on trust.
+// Every audit a tool can fix is cleared by it, and put back: the fix is read back through the audit that found the problem, not taken on trust.
 func TestJourneyEveryFixableAudit(t *testing.T) {
 	skipUnlessReady(t)
 	cleared := func(t *testing.T, audit string, args map[string]any, film string) {
@@ -188,8 +181,7 @@ func TestJourneyEveryFixableAudit(t *testing.T) {
 		wrong, right := messyRoot+"/Dune (2021)", messyRoot+"/Dune (1984)"
 		id := movieID(t, "Dune", 1984)
 		t.Cleanup(func() { moveTo(t, id, wrong) })
-		// a move to the root folder the film is already in rebuilds its
-		// folder's name from the naming scheme
+		// a move to the root folder the film is already in rebuilds its folder's name from the naming scheme
 		out := suite.Call(t, "movie_edit", map[string]any{"movie": messyDune, "root_folder": messyRoot})
 		if moved := acctest.Rows(t, out["movies"], "movies"); len(moved) != 1 || acctest.Str(moved[0]["path"]) != right {
 			t.Fatalf("movie_edit into its own root folder = %v", out)
@@ -272,10 +264,8 @@ func TestJourneyEveryFixableAudit(t *testing.T) {
 	}
 }
 
-// moveTo points a film at a folder and has Radarr move it there on disk, the
-// way its own edit form does. No tool gives a film a folder the naming scheme
-// would not, which is what putting a fixture back needs, so this is the API
-// by hand.
+// moveTo points a film at a folder and has Radarr move it there on disk, the way its own edit form does. No tool gives a film a folder the naming
+// scheme would not, which is what putting a fixture back needs, so this is the API by hand.
 func moveTo(t *testing.T, id int, folder string) {
 	t.Helper()
 
@@ -317,8 +307,7 @@ func moveTo(t *testing.T, id int, folder string) {
 	}
 }
 
-// A write done twice leaves the same state as once, and a create done twice
-// is refused rather than doubled.
+// A write done twice leaves the same state as once, and a create done twice is refused rather than doubled.
 func TestJourneyWritesDoneTwice(t *testing.T) {
 	skipUnlessReady(t)
 	for range 2 {
@@ -347,8 +336,7 @@ func TestJourneyWritesDoneTwice(t *testing.T) {
 	}
 }
 
-// Calls at once - reads, audits and a write - answer as they would one at a
-// time: the tools share nothing a call can trample.
+// Calls at once - reads, audits and a write - answer as they would one at a time: the tools share nothing a call can trample.
 func TestJourneyCallsAtOnce(t *testing.T) {
 	skipUnlessReady(t)
 	want := findings(t, suite.Call(t, "audit_year_mismatch", nil))
@@ -398,8 +386,7 @@ func TestJourneyCallsAtOnce(t *testing.T) {
 	}
 }
 
-// A film deleted with its files leaves nothing behind: not in the library,
-// not on disk, not counted in its root folder, not carrying its tag.
+// A film deleted with its files leaves nothing behind: not in the library, not on disk, not counted in its root folder, not carrying its tag.
 func TestJourneyADeletedFilmLeavesNothingBehind(t *testing.T) {
 	addScratch(t)
 	folders := func() map[string]int {

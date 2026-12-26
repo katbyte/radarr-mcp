@@ -40,8 +40,7 @@ func details(t *testing.T, out map[string]any) []string {
 	return ds
 }
 
-// filmAudits are the audits that check each film, and what each finds in the
-// fixtures. The clean films are clean: every one of these leaves
+// filmAudits are the audits that check each film, and what each finds in the fixtures. The clean films are clean: every one of these leaves
 // /media/movies alone.
 var filmAudits = map[string][]string{
 	"audit_missing_files":       {"Alien³ (1992)"},
@@ -85,8 +84,7 @@ func TestAuditsFindWhatTheFixturesCarry(t *testing.T) {
 	}
 }
 
-// Each finding's detail says what is wrong in a way a person can act on:
-// the numbers, the names, and what Radarr made of it.
+// Each finding's detail says what is wrong in a way a person can act on: the numbers, the names, and what Radarr made of it.
 func TestAuditDetails(t *testing.T) {
 	for _, tc := range []struct {
 		audit, film string
@@ -112,8 +110,7 @@ func TestAuditDetails(t *testing.T) {
 	}
 }
 
-// A limit caps the worklist, never the count; scoping to a root folder or a
-// tag narrows what is scanned.
+// A limit caps the worklist, never the count; scoping to a root folder or a tag narrows what is scanned.
 func TestAuditLimitsAndScopes(t *testing.T) {
 	out := suite.Call(t, "audit_profile_mismatch", map[string]any{"limit": 1})
 	if n := len(acctest.Rows(t, out["findings"], "findings")); n != 1 || acctest.Num(t, out["total_findings"], "total_findings") != 3 {
@@ -155,9 +152,8 @@ func TestAuditRuntimeTolerance(t *testing.T) {
 	}
 }
 
-// The quality audit's floor and bitrate: at 480 lines the DVD rip is flagged
-// for its codec alone, and a bitrate floor catches every one of these still
-// frames.
+// The quality audit's floor and bitrate: at 480 lines the DVD rip is flagged for its codec alone, and a bitrate floor catches every one of these
+// still frames.
 func TestAuditQualityThresholds(t *testing.T) {
 	out := suite.Call(t, "audit_quality", map[string]any{"min_resolution": 480})
 	if d := details(t, out); len(d) != 1 || d[0] != "a legacy codec (XviD)" {
@@ -173,8 +169,8 @@ func TestAuditQualityThresholds(t *testing.T) {
 	}
 }
 
-// The subtitles audit takes the languages a viewer follows: in French, nothing in the fixtures can be followed, Princess Mononoke for its
-// Japanese audio and English subtitles, Akira for its English audio and no subtitles at all.
+// The subtitles audit takes the languages a viewer follows: in French, nothing in the fixtures can be followed, Princess Mononoke for its Japanese
+// audio and English subtitles, Akira for its English audio and no subtitles at all.
 func TestAuditSubtitleChoice(t *testing.T) {
 	for _, args := range []map[string]any{{"languages": []any{"French"}}, {"languages": []any{"fre"}, "files": true}} {
 		out := suite.Call(t, "audit_subtitles", args)
@@ -235,13 +231,11 @@ func TestRootFolderListNamesUnmappedFolders(t *testing.T) {
 	}
 }
 
-// The language audit takes the languages a film should have when given
-// them, rather than its original language.
+// The language audit takes the languages a film should have when given them, rather than its original language.
 func TestAuditLanguageChoice(t *testing.T) {
 	out := suite.Call(t, "audit_language", map[string]any{"languages": []any{"Japanese"}})
 	got := findings(t, out)
-	// every tagged file is English but Princess Mononoke's; the XviD rip
-	// carries no tag and is never said to lack one
+	// every tagged file is English but Princess Mononoke's; the XviD rip carries no tag and is never said to lack one
 	if slices.Contains(got, "Princess Mononoke (1997)") || slices.Contains(got, "Spirited Away (2001)") || !slices.Contains(got, "Alien (1979)") {
 		t.Errorf("audit_language [Japanese] = %v", got)
 	}
@@ -250,8 +244,7 @@ func TestAuditLanguageChoice(t *testing.T) {
 	}
 }
 
-// Nothing has a minimum size until one is set: then the thumbnail-sized
-// WEBDL-1080p file is the one outside it.
+// Nothing has a minimum size until one is set: then the thumbnail-sized WEBDL-1080p file is the one outside it.
 func TestAuditSize(t *testing.T) {
 	if got := findings(t, suite.Call(t, "audit_size", nil)); len(got) != 0 {
 		t.Fatalf("with Radarr's default sizes = %v", got)
@@ -269,16 +262,14 @@ func TestAuditSize(t *testing.T) {
 		t.Errorf("detail = %q", d)
 	}
 
-	// the fix, when the limit is what is wrong rather than the file: a
-	// limit the file falls inside clears it
+	// the fix, when the limit is what is wrong rather than the file: a limit the file falls inside clears it
 	suite.Call(t, "qualitydefinition_edit", map[string]any{"quality": "WEBDL-1080p", "min_size": 0})
 	if got := findings(t, suite.Call(t, "audit_size", nil)); len(got) != 0 {
 		t.Errorf("after the minimum was lowered = %v", got)
 	}
 }
 
-// Naming: with renaming off Radarr gives no file names, and the audit says
-// so while still checking the folders; switched on, it finds the files not
+// Naming: with renaming off Radarr gives no file names, and the audit says so while still checking the folders; switched on, it finds the files not
 // named by the scheme.
 func TestAuditNaming(t *testing.T) {
 	off := suite.Call(t, "audit_naming", nil)
@@ -306,8 +297,7 @@ func TestAuditNaming(t *testing.T) {
 	}
 }
 
-// The unmapped folders: a film on disk the library has never heard of, and a
-// second copy of one it keeps elsewhere, which says which.
+// The unmapped folders: a film on disk the library has never heard of, and a second copy of one it keeps elsewhere, which says which.
 func TestAuditUnmappedFolders(t *testing.T) {
 	out := suite.Call(t, "audit_unmapped_folders", nil)
 	if got := findings(t, out); !slices.Equal(got, []string{"Alien (1979)", "Ronin (1998)"}) {
@@ -327,13 +317,11 @@ func TestAuditUnmappedFolders(t *testing.T) {
 	}
 }
 
-// The untracked files: the 1080p copy of Contact beside the 2160p one Radarr
-// took, with Radarr's reason for not taking it - and none of the files the
-// library does track, even ones whose names Radarr cannot parse as their
-// film (Blade Runner 2049 reads as a film of 2049).
-// A folder renamed behind Radarr's back: the film's folder is gone, the
-// audit names the folder that reads as the film, and movie_edit points the
-// film at it, with its file back.
+// The untracked files: the 1080p copy of Contact beside the 2160p one Radarr took, with Radarr's reason for not taking it - and none of the files the
+// library does track, even ones whose names Radarr cannot parse as their film (Blade Runner 2049 reads as a film of 2049).
+//
+// A folder renamed behind Radarr's back: the film's folder is gone, the audit names the folder that reads as the film, and movie_edit points the film
+// at it, with its file back.
 func TestAuditMissingFolders(t *testing.T) {
 	addScratch(t)
 	// nothing is missing to start with

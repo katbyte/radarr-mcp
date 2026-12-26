@@ -49,8 +49,7 @@ type testResult struct {
 	Failures []string `json:"failures,omitempty" jsonschema:"what failed, as Radarr says it; a warning says so"`
 }
 
-// failuresOf reads the validation failures a test of one provider answers
-// 400 with, or the error itself when the answer has none.
+// failuresOf reads the validation failures a test of one provider answers 400 with, or the error itself when the answer has none.
 func failuresOf(err error) []radarr.ValidationFailure {
 	if failures, ok := client.ErrorBody[[]radarr.ValidationFailure](err); ok && len(failures) > 0 {
 		return failures
@@ -59,8 +58,7 @@ func failuresOf(err error) []radarr.ValidationFailure {
 	return []radarr.ValidationFailure{{ErrorMessage: err.Error()}}
 }
 
-// isWarning reports whether a failure is only a warning. A test of one
-// provider says so with isWarning, a test of every provider with severity.
+// isWarning reports whether a failure is only a warning. A test of one provider says so with isWarning, a test of every provider with severity.
 func isWarning(f *radarr.ValidationFailure) bool {
 	return f.IsWarning || strings.EqualFold(f.Severity, "warning")
 }
@@ -71,7 +69,7 @@ func toResults(tests []radarr.ProviderTestAllResult, names map[int]string) []tes
 		row := testResult{ID: t.Id, Name: names[t.Id], Valid: t.IsValid}
 		failed := false
 		for i := range t.ValidationFailures {
-			msg := outsideProse(t.ValidationFailures[i].ErrorMessage)
+			msg := t.ValidationFailures[i].ErrorMessage
 			if isWarning(&t.ValidationFailures[i]) {
 				msg = "warning: " + msg
 			} else {
@@ -109,7 +107,7 @@ func registerProviderTools(r *registry) {
 		rows := make([]indexerRow, 0, len(res.Answer))
 		for _, i := range res.Answer {
 			row := indexerRow{
-				ID: int(i.Id), Name: outsideName(i.Name), Implementation: i.ImplementationName, Protocol: string(i.Protocol),
+				ID: int(i.Id), Name: i.Name, Implementation: i.ImplementationName, Protocol: string(i.Protocol),
 				EnableRSS: isTrue(i.EnableRss), EnableAutomaticSearch: isTrue(i.EnableAutomaticSearch), EnableInteractiveSearch: isTrue(i.EnableInteractiveSearch),
 				Priority: i.Priority, Tags: lk.tagLabels(i.Tags),
 			}
@@ -187,7 +185,7 @@ func registerProviderTools(r *registry) {
 		rows := make([]downloadClientRow, 0, len(res.Answer))
 		for _, d := range res.Answer {
 			row := downloadClientRow{
-				ID: int(d.Id), Name: outsideName(d.Name), Implementation: d.ImplementationName, Protocol: string(d.Protocol), Enabled: isTrue(d.Enable),
+				ID: int(d.Id), Name: d.Name, Implementation: d.ImplementationName, Protocol: string(d.Protocol), Enabled: isTrue(d.Enable),
 				Priority: d.Priority, RemoveCompletedDownloads: isTrue(d.RemoveCompletedDownloads), RemoveFailedDownloads: isTrue(d.RemoveFailedDownloads),
 				Tags: lk.tagLabels(d.Tags),
 			}

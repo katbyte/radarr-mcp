@@ -16,8 +16,7 @@ import (
 	"github.com/katbyte/radarr-mcp/lib/testenv"
 )
 
-// The download film: added with no file for the journey to fetch, and
-// removed at the end with whatever it fetched.
+// The download film: added with no file for the journey to fetch, and removed at the end with whatever it fetched.
 const (
 	downloadTitle  = "Primer"
 	downloadYear   = 2004
@@ -26,16 +25,14 @@ const (
 	downloadFolder = moviesRoot + "/Primer (2004)"
 )
 
-// The releases the fake indexer offers for it: one the HD-1080p profile
-// wants, and two it rejects.
+// The releases the fake indexer offers for it: one the HD-1080p profile wants, and two it rejects.
 var (
 	primerBluray = newznab.Release{Category: newznab.CategoryMoviesHD, Title: "Primer.2004.1080p.BluRay.x264-GRP", TMDBID: downloadTmdb, IMDBID: downloadImdb, Size: 8 << 30}
 	primerHDTV   = newznab.Release{Category: newznab.CategoryMoviesHD, Title: "Primer.2004.720p.HDTV.x264-GRP", TMDBID: downloadTmdb, IMDBID: downloadImdb, Size: 3 << 30}
 	primerCam    = newznab.Release{Category: newznab.CategoryMoviesHD, Title: "Primer.2004.CAM.XviD-BAD", TMDBID: downloadTmdb, IMDBID: downloadImdb, Size: 700 << 20}
 )
 
-// finish lays a release's download out in the blackhole's watch folder, the
-// way a download client leaves a finished one: a folder named for the
+// finish lays a release's download out in the blackhole's watch folder, the way a download client leaves a finished one: a folder named for the
 // release, and in it a file (or, for a broken download, only a readme).
 func finish(t *testing.T, release string, minutes int, size string, video bool) {
 	t.Helper()
@@ -51,8 +48,7 @@ func finish(t *testing.T, release string, minutes int, size string, video bool) 
 	}
 }
 
-// checkDownloads has Radarr ask its download clients what finished, and
-// waits for it to be done with them.
+// checkDownloads has Radarr ask its download clients what finished, and waits for it to be done with them.
 func checkDownloads(t *testing.T) {
 	t.Helper()
 
@@ -75,11 +71,8 @@ func events(t *testing.T) []string {
 	return kinds
 }
 
-// The journey from wanting a film to having it, through every tool on the
-// way: search the indexers, grab a release by hand, let the download finish,
-// see Radarr import it, search again automatically for something better,
-// reject what that brought, and clear a download that can never be
-// imported.
+// The journey from wanting a film to having it, through every tool on the way: search the indexers, grab a release by hand, let the download finish,
+// see Radarr import it, search again automatically for something better, reject what that brought, and clear a download that can never be imported.
 func TestDownloadJourney(t *testing.T) {
 	skipUnlessReady(t)
 	if err := indexer.Offer(primerBluray, primerHDTV, primerCam); err != nil {
@@ -163,8 +156,7 @@ func TestDownloadJourney(t *testing.T) {
 			}
 		}
 		out := suite.Call(t, "release_grab", map[string]any{"guid": hdtv["guid"], "indexer_id": hdtv["indexer_id"]})
-		// Radarr's answer to a grab is only what it was sent: the release's
-		// name, the film and the indexer come from the history it wrote
+		// Radarr's answer to a grab is only what it was sent: the release's name, the film and the indexer come from the history it wrote
 		grabbed := acctest.Object(t, out["grabbed"], "grabbed")
 		if acctest.Str(out["guid"]) != acctest.Str(hdtv["guid"]) || acctest.Str(grabbed["event"]) != "grabbed" || acctest.Str(grabbed["source_title"]) != primerHDTV.Title ||
 			acctest.Str(grabbed["movie"]) != "Primer (2004)" || acctest.Object(t, grabbed["details"], "details")["indexer"] != "Fake Indexer" {
@@ -221,8 +213,7 @@ func TestDownloadJourney(t *testing.T) {
 		if h := acctest.Rows(t, got["history"], "history"); len(h) < 2 {
 			t.Errorf("movie_get history = %v", h)
 		}
-		// downloading it is what audit_missing_files asked for, and the file
-		// it got is what audit_cutoff_unmet and audit_quality ask to replace
+		// downloading it is what audit_missing_files asked for, and the file it got is what audit_cutoff_unmet and audit_quality ask to replace
 		if slices.Contains(findings(t, suite.Call(t, "audit_missing_files", nil)), "Primer (2004)") {
 			t.Error("Primer is still missing after its download imported")
 		}
@@ -235,8 +226,7 @@ func TestDownloadJourney(t *testing.T) {
 	})
 
 	t.Run("an automatic search grabs the release the profile wants", func(t *testing.T) {
-		// Radarr's profiles are made with upgrades off, and with them off it
-		// never replaces a file it has; the journey's film needs one on
+		// Radarr's profiles are made with upgrades off, and with them off it never replaces a file it has; the journey's film needs one on
 		suite.Call(t, "qualityprofile_edit", map[string]any{"profile": profileHD, "upgrade_allowed": true})
 		t.Cleanup(func() {
 			_, _ = suite.Invoke("qualityprofile_edit", map[string]any{"profile": profileHD, "upgrade_allowed": false})
@@ -350,14 +340,12 @@ func TestDownloadJourney(t *testing.T) {
 	})
 
 	t.Run("a better copy clears what the quality audits asked for", func(t *testing.T) {
-		// Radarr refuses to import over a file it has while its profile does
-		// not upgrade, however the release was grabbed
+		// Radarr refuses to import over a file it has while its profile does not upgrade, however the release was grabbed
 		suite.Call(t, "qualityprofile_edit", map[string]any{"profile": profileHD, "upgrade_allowed": true})
 		t.Cleanup(func() {
 			_, _ = suite.Invoke("qualityprofile_edit", map[string]any{"profile": profileHD, "upgrade_allowed": false})
 		})
-		// the automatic search grabbed the Bluray, the blocklist test marked
-		// it failed: grab it by hand and let it finish this time
+		// the automatic search grabbed the Bluray, the blocklist test marked it failed: grab it by hand and let it finish this time
 		releases := acctest.Rows(t, suite.Call(t, "release_search", map[string]any{"movie": "Primer"})["releases"], "releases")
 		var bluray map[string]any
 		for _, r := range releases {

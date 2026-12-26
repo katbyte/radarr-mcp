@@ -16,23 +16,18 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Several of the things Radarr is set up with are plain records: a delay
-// profile, a release profile, an auto tagging rule, a remote path mapping, a
-// filter saved in its web interface, a custom format. Each is a handful of
-// values by name, some with tags and two with a list of conditions, and each
-// is listed, added, changed and deleted the same way. So they share the code
-// here, and take and show their values by the names Radarr's API gives them.
+// Several of the things Radarr is set up with are plain records: a delay profile, a release profile, an auto tagging rule, a remote path mapping, a
+// filter saved in its web interface, a custom format. Each is a handful of values by name, some with tags and two with a list of conditions, and each
+// is listed, added, changed and deleted the same way. So they share the code here, and take and show their values by the names Radarr's API gives
+// them.
 
 // recordKind is one kind of record, and the calls it is read and written by.
 type recordKind[T any] struct {
-	// family is the tools' prefix (delayprofile), noun what one is called
-	// and plural several
+	// family is the tools' prefix (delayprofile), noun what one is called and plural several
 	family, noun, plural string
-	// does says what one is for, and takes names its values, for the tools'
-	// own descriptions
+	// does says what one is for, and takes names its values, for the tools' own descriptions
 	does, takes string
-	// nameKey is the value one is known by (name, label); "" when it has
-	// none and is known by its id alone
+	// nameKey is the value one is known by (name, label); "" when it has none and is known by its id alone
 	nameKey string
 	// loses is what stops when one is deleted
 	loses string
@@ -40,11 +35,9 @@ type recordKind[T any] struct {
 	keep func(values map[string]any) string
 	// listed is set when the kind's list tool is written by hand
 	listed bool
-	// given names what an edit of one can be given, which depends on
-	// whether the kind has tags and conditions
+	// given names what an edit of one can be given, which depends on whether the kind has tags and conditions
 	given string
-	// conditions reads the kinds of condition a record of this kind is made
-	// of, each with the settings it takes; nil for a kind that has none
+	// conditions reads the kinds of condition a record of this kind is made of, each with the settings it takes; nil for a kind that has none
 	conditions func(ctx context.Context) ([]conditionKind, error)
 
 	list   func(ctx context.Context) ([]T, error)
@@ -71,8 +64,7 @@ func (k *recordKind[T]) all(ctx context.Context) ([]map[string]any, error) {
 	return out, nil
 }
 
-// label is what a record is called in an answer: its name when it has one,
-// and its id.
+// label is what a record is called in an answer: its name when it has one, and its id.
 func (k *recordKind[T]) label(values map[string]any) string {
 	if name := textOf(values, k.nameKey); k.nameKey != "" && name != "" {
 		return name
@@ -81,8 +73,7 @@ func (k *recordKind[T]) label(values map[string]any) string {
 	return k.noun + " " + strconv.Itoa(idOf(values))
 }
 
-// find picks one record of the kind by id, or by name when the kind has one,
-// and otherwise answers an error naming the ones there are.
+// find picks one record of the kind by id, or by name when the kind has one, and otherwise answers an error naming the ones there are.
 func (k *recordKind[T]) find(ctx context.Context, ref string) (map[string]any, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -106,9 +97,8 @@ func (k *recordKind[T]) find(ctx context.Context, ref string) (map[string]any, e
 	return nil, fmt.Errorf("no %s %q (have: %s)", k.noun, ref, strings.Join(have, ", "))
 }
 
-// shownRecord is a record as the tools show it: its values by name, its tags
-// by label where it has any, and each condition as its kind and settings in
-// place of everything Radarr says about the kind.
+// shownRecord is a record as the tools show it: its values by name, its tags by label where it has any, and each condition as its kind and settings
+// in place of everything Radarr says about the kind.
 func shownRecord(values map[string]any, lk lookups) map[string]any {
 	out := map[string]any{}
 	for name, v := range values {
@@ -146,7 +136,7 @@ func shownConditions(v any) []conditionRow {
 		if !ok {
 			continue
 		}
-		row := conditionRow{Kind: textOf(m, "implementation"), Name: outsideName(textOf(m, "name")), Negate: isSet(m["negate"]), Required: isSet(m["required"])}
+		row := conditionRow{Kind: textOf(m, "implementation"), Name: textOf(m, "name"), Negate: isSet(m["negate"]), Required: isSet(m["required"])}
 		if fields, err := fieldsOf(m); err == nil {
 			row.Settings, _ = shownFields(fields)
 		}
@@ -156,8 +146,7 @@ func shownConditions(v any) []conditionRow {
 	return out
 }
 
-// buildConditions makes the conditions a record is saved with, each from the
-// kind of that name as Radarr describes it, with its settings filled in.
+// buildConditions makes the conditions a record is saved with, each from the kind of that name as Radarr describes it, with its settings filled in.
 func buildConditions(kinds []conditionKind, asked []conditionRow) ([]map[string]any, error) {
 	out := make([]map[string]any, 0, len(asked))
 	for _, a := range asked {
@@ -188,8 +177,7 @@ func buildConditions(kinds []conditionKind, asked []conditionRow) ([]map[string]
 	return out, nil
 }
 
-// describeConditions is what provider_kinds answers for the conditions of a
-// custom format or an auto tagging rule.
+// describeConditions is what provider_kinds answers for the conditions of a custom format or an auto tagging rule.
 func describeConditions(kinds []conditionKind, noun, kind string) (kindDoc, error) {
 	names := make([]string, 0, len(kinds))
 	for _, s := range kinds {
@@ -208,9 +196,8 @@ func describeConditions(kinds []conditionKind, noun, kind string) (kindDoc, erro
 	return kindDoc{Kinds: names}, nil
 }
 
-// setValues writes values into a record read as a map, by the names Radarr's
-// API gives them. A name the record does not have is an error that lists the
-// ones it does; what the tools take by another argument is refused with which.
+// setValues writes values into a record read as a map, by the names Radarr's API gives them. A name the record does not have is an error that lists
+// the ones it does; what the tools take by another argument is refused with which.
 func setValues[T any](values, asked map[string]any, noun string) error {
 	names := client.Names[T]()
 	for _, name := range sortedKeys(asked) {
@@ -248,8 +235,7 @@ type recordArgs struct {
 	Conditions []conditionRow
 }
 
-// The arguments of a record's add and edit tools come in the shape of the
-// kind of record: only a kind that has tags takes tags, and only one made of
+// The arguments of a record's add and edit tools come in the shape of the kind of record: only a kind that has tags takes tags, and only one made of
 // conditions takes conditions, so no tool offers an argument it would refuse.
 type (
 	idArg struct {
@@ -336,8 +322,7 @@ func (in editTaggedConditionsIn) args() recordArgs {
 // recordInput is any of those shapes.
 type recordInput interface{ args() recordArgs }
 
-// addRecordTool queues an add or an edit tool that takes its arguments in one
-// of those shapes.
+// addRecordTool queues an add or an edit tool that takes its arguments in one of those shapes.
 func addRecordTool[In recordInput](r *registry, t *mcp.Tool, run func(ctx context.Context, in recordArgs) (recordOut, error)) {
 	add(r, writeTool, t, func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, recordOut, error) {
 		out, err := run(ctx, in.args())
@@ -351,8 +336,7 @@ type recordDeleteIn struct {
 	confirmIn
 }
 
-// registerRecordTools queues the tools that list, add, change and delete a
-// kind of record.
+// registerRecordTools queues the tools that list, add, change and delete a kind of record.
 func registerRecordTools[T any](r *registry, k *recordKind[T]) {
 	c := r.client
 	tagged := slices.Contains(client.Names[T](), "tags")
@@ -517,8 +501,7 @@ func registerRecordTools[T any](r *registry, k *recordKind[T]) {
 	})
 }
 
-// orName is how a tool's description says a record may be named as well as
-// by its id.
+// orName is how a tool's description says a record may be named as well as by its id.
 func orName(nameKey string) string {
 	if nameKey == "" {
 		return ""
@@ -527,8 +510,8 @@ func orName(nameKey string) string {
 	return " or its " + nameKey
 }
 
-// conditionKind is one kind of condition a custom format or an auto tagging rule can be made of, as Radarr describes it: its name, what it
-// is called, and the settings it takes.
+// conditionKind is one kind of condition a custom format or an auto tagging rule can be made of, as Radarr describes it: its name, what it is called,
+// and the settings it takes.
 type conditionKind struct {
 	Implementation     string
 	ImplementationName string

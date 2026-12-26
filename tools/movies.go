@@ -39,8 +39,7 @@ type movieIn struct {
 	Movie string `json:"movie" jsonschema:"the film: its Radarr id, tmdb:<id>, imdb:<tt id>, or its title (\"Alien\", or \"Alien (1979)\" when two share a title)"`
 }
 
-// movieDetail is one film in full: its metadata, its file and what the probe
-// found in it, and where it stands in the download queue and history.
+// movieDetail is one film in full: its metadata, its file and what the probe found in it, and where it stands in the download queue and history.
 type movieDetail struct {
 	movieRow
 
@@ -214,7 +213,8 @@ func registerMovieTools(r *registry) {
 			found = found[:mcpregistry.LimitOr(in.Limit, 10)]
 		}
 
-		// each result is asked after by its TMDB id, a small answer apiece: the whole library is a hundred megabytes on a large one, too much to read for a lookup
+		// each result is asked after by its TMDB id, a small answer apiece: the whole library is a hundred megabytes on a large one, too much to read
+		// for a lookup
 		have := map[radarr.TmdbID]radarr.MovieID{}
 		for i := range found {
 			held, err := client.GetMovie(ctx, radarr.GetMovieOptions{TmdbId: found[i].TmdbId})
@@ -292,9 +292,8 @@ func crewRank(c radarr.CreditResource) int {
 	}
 }
 
-// movieFilter compiles movie_list's filters into one predicate, resolving
-// the profile, root folder and tag names first so an unknown one is an
-// error rather than an empty list.
+// movieFilter compiles movie_list's filters into one predicate, resolving the profile, root folder and tag names first so an unknown one is an error
+// rather than an empty list.
 func movieFilter(ctx context.Context, c *radarr.Client, in movieListIn) (func(*radarr.MovieResource) bool, error) {
 	profile := radarr.QualityProfileID(0)
 	if in.QualityProfile != "" {
@@ -345,8 +344,7 @@ func movieFilter(ctx context.Context, c *radarr.Client, in movieListIn) (func(*r
 	}, nil
 }
 
-// sortMovies orders a film list by one of movie_list's keys; title order is
-// Radarr's own sort title, which files "The Matrix" under M.
+// sortMovies orders a film list by one of movie_list's keys; title order is Radarr's own sort title, which files "The Matrix" under M.
 func sortMovies(movies []radarr.MovieResource, key string, descending bool) error {
 	var cmpFn func(a, b *radarr.MovieResource) int
 	switch strings.ToLower(key) {
@@ -394,14 +392,16 @@ func rating(m *radarr.MovieResource) float64 {
 	return m.Ratings.Tmdb.Value
 }
 
+// detailOf is a film as movie_get answers it. Its genres are a copy: an answer is cleaned where it is, and the library read is shared with calls
+// running beside this one.
 func detailOf(m *radarr.MovieResource, lk lookups) movieDetail {
 	out := movieDetail{
 		movieRow:            rowOf(m, lk),
 		ImdbID:              m.ImdbId,
 		OriginalTitle:       m.OriginalTitle,
-		Overview:            outsideProse(m.Overview),
+		Overview:            m.Overview,
 		Runtime:             m.Runtime,
-		Genres:              m.Genres,
+		Genres:              slices.Clone(m.Genres),
 		Certification:       m.Certification,
 		Studio:              m.Studio,
 		MinimumAvailability: string(m.MinimumAvailability),
@@ -451,8 +451,7 @@ func detailOf(m *radarr.MovieResource, lk lookups) movieDetail {
 	return out
 }
 
-// lookupMovies asks Radarr's metadata service about a film by title, tmdb id
-// or imdb id.
+// lookupMovies asks Radarr's metadata service about a film by title, tmdb id or imdb id.
 func lookupMovies(ctx context.Context, c *radarr.Client, term string) ([]radarr.MovieResource, error) {
 	term = strings.TrimSpace(term)
 	lower := strings.ToLower(term)
@@ -500,7 +499,7 @@ func lookupOf(m *radarr.MovieResource, have map[radarr.TmdbID]radarr.MovieID) lo
 		ImdbID:    m.ImdbId,
 		Runtime:   m.Runtime,
 		Status:    string(m.Status),
-		Overview:  truncate(outsideProse(m.Overview), 300),
+		Overview:  truncate(m.Overview, 300),
 		LibraryID: int(have[m.TmdbId]),
 	}
 	row.InLibrary = row.LibraryID != 0

@@ -12,8 +12,7 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// TestSettings changes one thing in each group of settings, checks the
-// answer and a fresh read both carry it, and puts it back.
+// TestSettings changes one thing in each group of settings, checks the answer and a fresh read both carry it, and puts it back.
 func TestSettings(t *testing.T) {
 	ctx := skipUnlessUp(t)
 
@@ -21,9 +20,8 @@ func TestSettings(t *testing.T) {
 		host := must(must(sdk.GetConfigHost(ctx)).Record())
 		id := host.Id
 
-		// Radarr 6 will not take back the host settings it starts with:
-		// with authentication off for local addresses it wants the hosts
-		// it may be reached by, and it starts with none
+		// Radarr 6 will not take back the host settings it starts with: with authentication off for local addresses it wants the hosts it may be
+		// reached by, and it starts with none
 		refused := host
 		refused.AuthenticationRequired = radarr.AuthenticationRequiredTypeDisabledForLocalAddresses
 		refused.AllowedHosts = ""
@@ -32,8 +30,7 @@ func TestSettings(t *testing.T) {
 			t.Fatalf("host settings without allowed hosts: want 400 saying Allowed Hosts is required, got %v", err)
 		}
 
-		// with authentication required everywhere it takes none; the
-		// container's External authentication never asks either way
+		// with authentication required everywhere it takes none; the container's External authentication never asks either way
 		edit := host
 		edit.AuthenticationRequired = radarr.AuthenticationRequiredTypeEnabled
 		edit.AllowedHosts = ""
@@ -68,7 +65,8 @@ func TestSettings(t *testing.T) {
 			func() bool { return isTrue(must(sdk.GetConfigNaming(ctx)).Answer.ReplaceIllegalCharacters) })
 		must(sdk.PutConfigNamingById(context.WithoutCancel(ctx), before.Id, before))
 
-		// with renaming on, the preview has the file that is not named for its film: Dune (1984) still carries the name of the film its folder was taken for
+		// with renaming on, the preview has the file that is not named for its film: Dune (1984) still carries the name of the film its folder was
+		// taken for
 		d := film(ctx, t, dune1984)
 		renaming := before
 		renaming.RenameMovies = new(true)
@@ -149,8 +147,7 @@ func TestSettings(t *testing.T) {
 	})
 }
 
-// checkSetting saves a change, and checks the answer and a fresh read both
-// have the value it set.
+// checkSetting saves a change, and checks the answer and a fresh read both have the value it set.
 func checkSetting[T comparable](t *testing.T, name string, want T, put, get func() T) {
 	t.Helper()
 

@@ -13,19 +13,17 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// Every list is paged the one way, so a client that has paged one can page
-// them all: it takes limit and offset, and answers total, offset and
-// next_offset beside its rows. The log is a list in all but name, and is held
-// to it too. And every tool that deletes takes confirm and says what it would
-// delete without it.
+// Every list is paged the one way, so a client that has paged one can page them all: it takes limit and offset, and answers total, offset and
+// next_offset beside its rows. The log is a list in all but name, and is held to it too. And every tool that deletes takes confirm and says what it
+// would delete without it.
 func TestEveryListPagesAndEveryDeleteConfirms(t *testing.T) {
 	t.Parallel()
 
-	listed, err := session(t, newFakeRadarr(t), Options{EnableDelete: true}).ListTools(t.Context(), nil)
+	listed, err := session(t, newFakeRadarr(t), Options{EnableWrite: true, EnableDelete: true}).ListTools(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	described, err := Describe(Options{Toolsets: []string{"all"}, EnableDelete: true})
+	described, err := Describe(Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,9 +92,8 @@ func object(v any) map[string]any {
 	return m
 }
 
-// A delete changes nothing until it is confirmed, and says what a confirmed
-// call would remove: the film and, with its files asked for too, its folder;
-// or the one file.
+// A delete changes nothing until it is confirmed, and says what a confirmed call would remove: the film and, with its files asked for too, its
+// folder; or the one file.
 func TestDeletesWaitForConfirm(t *testing.T) {
 	t.Parallel()
 
@@ -105,7 +102,7 @@ func TestDeletesWaitForConfirm(t *testing.T) {
 	f.mux.HandleFunc("DELETE /api/v3/movie/{id}", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	f.mux.HandleFunc("DELETE /api/v3/moviefile/{id}", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	f.media = map[string]any{"id": 1, "autoUnmonitorPreviouslyDownloadedMovies": false}
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	would := mustCall(t, cs, "movie_delete", map[string]any{"movie": "Moon", "delete_files": true, "add_exclusion": true})
 	if film := object(would["would_delete"]); film["title"] != "Moon" || would["deleted"] != nil || !is(would["files_deleted"], false) || !is(would["excluded"], false) {
@@ -146,8 +143,7 @@ func TestDeletesWaitForConfirm(t *testing.T) {
 	}
 }
 
-// A list answers the page asked for and where the next one starts, through
-// the tool as a client calls it: one that takes filters, and one that took
+// A list answers the page asked for and where the next one starts, through the tool as a client calls it: one that takes filters, and one that took
 // nothing at all before every list was paged.
 func TestListsPageThroughTheTools(t *testing.T) {
 	t.Parallel()
@@ -155,7 +151,7 @@ func TestListsPageThroughTheTools(t *testing.T) {
 	f := newFakeRadarr(t)
 	f.library(movie(1, "Alien", 1979, "", "", ""), movie(2, "Brazil", 1985, "", "", ""), movie(3, "Contact", 1997, "", "", ""), movie(4, "Moon", 2009, "", "", ""), movie(5, "Ronin", 1998, "", "", ""))
 	f.answer("GET /api/v3/tag/detail", http.StatusOK, []any{map[string]any{"id": 1, "label": "4k"}, map[string]any{"id": 2, "label": "anime"}, map[string]any{"id": 3, "label": "kids"}})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	first := mustCall(t, cs, "movie_list", map[string]any{"limit": 2})
 	if first["total"] != 5.0 || first["offset"] != 0.0 || first["next_offset"] != 2.0 || !slices.Equal(titles(first, "movies"), []string{"Alien", "Brazil"}) {
@@ -175,10 +171,8 @@ func TestListsPageThroughTheTools(t *testing.T) {
 	}
 }
 
-// The history is paged by Radarr when no age is asked for, from the offset
-// asked for even when that falls inside one of its pages; with an age it is
-// read newest first as far as the first event older than that, and the count
-// is of the events inside it. A film and a kind of event are Radarr's to
+// The history is paged by Radarr when no age is asked for, from the offset asked for even when that falls inside one of its pages; with an age it is
+// read newest first as far as the first event older than that, and the count is of the events inside it. A film and a kind of event are Radarr's to
 // filter by, the kind by its number.
 func TestHistoryListPages(t *testing.T) {
 	t.Parallel()
@@ -201,7 +195,7 @@ func TestHistoryListPages(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"page": n, "pageSize": size, "totalRecords": len(all), "records": all[from:min(from+size, len(all))]})
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	sources := func(out map[string]any) []string {
 		events := rowsOf(out["events"])
@@ -238,8 +232,7 @@ func TestHistoryListPages(t *testing.T) {
 	mustFail(t, cs, "history_list", map[string]any{"event": "watched"}, "want one of")
 }
 
-// Radarr names an event in what it answers and takes a number to filter by:
-// every event it can name has its number here, or a filter by it would be
+// Radarr names an event in what it answers and takes a number to filter by: every event it can name has its number here, or a filter by it would be
 // refused as unknown.
 func TestEveryHistoryEventHasItsNumber(t *testing.T) {
 	t.Parallel()
@@ -260,10 +253,8 @@ func TestEveryHistoryEventHasItsNumber(t *testing.T) {
 	}
 }
 
-// What Radarr does with a film once its file is gone depends on the film and
-// on one of Radarr's settings, and the delete says which: a film it no longer
-// monitors is left alone and needs no warning, and with Unmonitor Deleted
-// Movies on a monitored one is not fetched again.
+// What Radarr does with a film once its file is gone depends on the film and on one of Radarr's settings, and the delete says which: a film it no
+// longer monitors is left alone and needs no warning, and with Unmonitor Deleted Movies on a monitored one is not fetched again.
 func TestMovieFileDeleteSaysWhatRadarrDoesNext(t *testing.T) {
 	t.Parallel()
 
@@ -272,7 +263,7 @@ func TestMovieFileDeleteSaysWhatRadarrDoesNext(t *testing.T) {
 	idle["monitored"] = false
 	f.library(movie(1, "Moon", 2009, "Bluray-1080p", "1920x1080", "1:37:00"), idle)
 	f.media = map[string]any{"id": 1, "autoUnmonitorPreviouslyDownloadedMovies": true}
-	cs := session(t, f, Options{EnableDelete: true})
+	cs := session(t, f, Options{EnableWrite: true, EnableDelete: true})
 
 	if warning := fmt.Sprint(mustCall(t, cs, "moviefile_delete", map[string]any{"movie": "Moon"})["warning"]); !strings.Contains(warning, "is not downloaded again") || !strings.Contains(warning, "Unmonitor Deleted Movies") {
 		t.Errorf("with Radarr set to unmonitor a deleted film, the warning = %q", warning)
@@ -285,8 +276,7 @@ func TestMovieFileDeleteSaysWhatRadarrDoesNext(t *testing.T) {
 	}
 }
 
-// One audit that cannot be run does not take the others with it: audit_all
-// answers the counts of the ones that ran and names the one that did not,
+// One audit that cannot be run does not take the others with it: audit_all answers the counts of the ones that ran and names the one that did not,
 // with its error and no count, so that unknown is not read as none.
 func TestAuditAllKeepsWhatRan(t *testing.T) {
 	t.Parallel()
@@ -296,7 +286,7 @@ func TestAuditAllKeepsWhatRan(t *testing.T) {
 	f.library(movie(1, "Alien", 1979, "Bluray-1080p", "1920x1080", "1:57:00"), movie(2, "Moon", 2009, "", "", ""))
 	f.answer("GET /api/v3/qualitydefinition", http.StatusOK, []any{})
 	f.answer("GET /api/v3/collection", http.StatusOK, []any{})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	all := mustCall(t, cs, "audit_all", nil)
 	if failed := fmt.Sprint(all["failed"]); failed != "[audit_queue]" {
@@ -320,8 +310,7 @@ func TestAuditAllKeepsWhatRan(t *testing.T) {
 	}
 }
 
-// A command a tool started and stopped waiting for is followed by its id:
-// task_list answers that one, where its list of the newest is soon full of
+// A command a tool started and stopped waiting for is followed by its id: task_list answers that one, where its list of the newest is soon full of
 // the ones Radarr starts for itself.
 func TestTaskListFollowsACommand(t *testing.T) {
 	t.Parallel()
@@ -331,7 +320,7 @@ func TestTaskListFollowsACommand(t *testing.T) {
 	f.answer("GET /api/v3/command", http.StatusOK, []any{map[string]any{"id": 9, "name": "RefreshMonitoredDownloads", "status": "completed"}, map[string]any{"id": 8, "name": "MessagingCleanup", "status": "completed"}})
 	f.answer("GET /api/v3/command/7", http.StatusOK, map[string]any{"id": 7, "name": "MoviesSearch", "status": "started"})
 	f.answer("GET /api/v3/command/404", http.StatusNotFound, map[string]any{"message": "NotFound"})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	newest := mustCall(t, cs, "task_list", nil)
 	if got := rowsOf(newest["commands"]); len(got) != 2 || got[0]["id"] != 9.0 || len(rowsOf(newest["tasks"])) != 1 {
@@ -344,11 +333,9 @@ func TestTaskListFollowsACommand(t *testing.T) {
 	mustFail(t, cs, "task_list", map[string]any{"command_id": 404}, "command 404")
 }
 
-// Text a stranger wrote is shown with what does not display taken out: a
-// release's name with a hidden instruction's carrier characters in it, a
-// direction override that shows it as another name, a line break that would
-// start a line of its own. What a later call hands back - the download's
-// path, its id - is left exactly as Radarr gave it.
+// Text a stranger wrote is shown with what does not display taken out: a release's name with a hidden instruction's carrier characters in it, a
+// direction override that shows it as another name, a line break that would start a line of its own. So is a refusal, and a stack trace keeps its
+// lines. What a later call hands back - the download's path, its id - is left exactly as Radarr gave it.
 func TestOutsideTextIsMadeSafeToShow(t *testing.T) {
 	t.Parallel()
 
@@ -358,40 +345,49 @@ func TestOutsideTextIsMadeSafeToShow(t *testing.T) {
 	f := newFakeRadarr(t)
 	f.library(movie(1, "Moon", 2009, "", "", ""))
 	f.answer("GET /api/v3/queue", http.StatusOK, map[string]any{"totalRecords": 1, "records": []any{map[string]any{
-		"id": 11, "title": hidden, "movieId": 1, "status": "completed", "trackedDownloadState": "importBlocked", "trackedDownloadStatus": "warning", "outputPath": path,
+		"id": 11, "title": hidden, "movieId": 1, "status": "completed", "trackedDownloadState": "importBlocked", "trackedDownloadStatus": "warning", "outputPath": path, "downloadId": "SAB\u200b_1",
 		"errorMessage": "bad\u200b file", "statusMessages": []any{map[string]any{"title": "other", "messages": []any{"not\u200b a film"}}},
 	}}})
 	f.answer("GET /api/v3/history", http.StatusOK, map[string]any{"page": 1, "pageSize": 100, "totalRecords": 1, "records": []any{map[string]any{
 		"id": 60, "movieId": 1, "date": "2026-01-01T00:00:00Z", "eventType": "grabbed", "sourceTitle": hidden, "data": map[string]any{"indexer": "Pub\u200blic", "releaseGroup": strings.Repeat("x", 5000)},
 	}}})
-	cs := session(t, f, Options{})
+	f.answer("GET /api/v3/log", http.StatusOK, map[string]any{"page": 1, "pageSize": 100, "totalRecords": 1, "records": []any{map[string]any{
+		"id": 1, "time": "2026-01-01T00:00:00Z", "level": "error", "logger": "Download", "message": "grab\u200b failed", "exception": "Error: no\u202e\n  at Grab()\n  at Run()",
+	}}})
+	f.answer("GET /api/v3/movie/5", http.StatusBadRequest, map[string]any{"message": "nothing to see\u202e here"})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	item := rowsOf(mustCall(t, cs, "queue_list", nil)["items"])[0]
 	if item["title"] != shown || item["error_message"] != "bad file" || fmt.Sprint(item["messages"]) != "[other: not a film]" {
 		t.Errorf("the download as shown = %q, %q, %v", item["title"], item["error_message"], item["messages"])
 	}
-	if item["output_path"] != path {
-		t.Errorf("the download's path = %q, want it as Radarr gave it, %q", item["output_path"], path)
+	if item["output_path"] != path || item["download_id"] != "SAB\u200b_1" {
+		t.Errorf("the download's path and id = %q, %q, want them as Radarr gave them", item["output_path"], item["download_id"])
 	}
+
+	entry := rowsOf(mustCall(t, cs, "server_logs", nil)["entries"])[0]
+	if entry["message"] != "grab failed" || fmt.Sprint(entry["exception"]) != "[Error: no   at Grab()   at Run()]" {
+		t.Errorf("the log entry as shown = %q, %q", entry["message"], entry["exception"])
+	}
+	mustFail(t, cs, "movie_get", map[string]any{"movie": "5"}, "nothing to see here")
 
 	event := rowsOf(mustCall(t, cs, "history_list", nil)["events"])[0]
 	details := object(event["details"])
 	if event["source_title"] != shown || details["indexer"] != "Public" {
 		t.Errorf("the grab as shown = %q from %q", event["source_title"], details["indexer"])
 	}
-	if group := []rune(fmt.Sprint(details["releaseGroup"])); len(group) != proseLimit || group[len(group)-1] != '…' {
+	if group := []rune(fmt.Sprint(details["releaseGroup"])); len(group) != answerLength || group[len(group)-1] != '…' {
 		t.Errorf("a release group of 5000 characters is shown as %d", len(group))
 	}
 }
 
-// What a client is told on connecting stays true of the tools: it names every
-// tool that deletes, since those are the ones that wait for confirm, and says
-// how a list is paged in the words the lists use.
+// What a client is told on connecting stays true of the tools: it names every tool that deletes, since those are the ones that wait for confirm, and
+// says how a list is paged in the words the lists use.
 func TestInstructionsNameWhatTheyDescribe(t *testing.T) {
 	t.Parallel()
 
 	told := strings.Join(Instructions, "\n")
-	described, err := Describe(Options{Toolsets: []string{"all"}, EnableDelete: true})
+	described, err := Describe(Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true})
 	if err != nil {
 		t.Fatal(err)
 	}

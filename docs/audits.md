@@ -1,6 +1,31 @@
 # The audits
 
-Each audit sweeps the whole library for one kind of problem and answers with a worklist: the films it found, why each was flagged, and the tool that fixes it. This page has the full rules for each. The short table is in the [README](../README.md#the-audits).
+Each audit sweeps the whole library for one kind of problem and answers with a worklist: the films it found, why each was flagged, and the tool that fixes it. The table is the short version, and the full rules for each follow it.
+
+| audit | what it finds, and what fixes it |
+|---|---|
+| [`audit_all`](#audit_all) | Runs the audits and gives a count for each. Start here. |
+| [`audit_missing_files`](#audit_missing_files) | Wanted films with no file yet. `movie_download` searches for one. |
+| [`audit_unmonitored`](#audit_unmonitored) | Films with no file that Radarr is not looking for. `movie_edit` monitors them. |
+| [`audit_cutoff_unmet`](#audit_cutoff_unmet) | Files below the quality their profile aims for. `qualityprofile_edit` lets Radarr upgrade them. |
+| [`audit_profile_mismatch`](#audit_profile_mismatch) | Files of a quality their profile does not allow. `movie_edit` moves the film to a profile that fits. |
+| [`audit_runtime`](#audit_runtime) | Files much shorter or longer than the film. `history_mark_failed` rejects the release. |
+| [`audit_resolution_mismatch`](#audit_resolution_mismatch) | Files that claim a resolution the video does not have. `moviefile_edit` corrects the grade. |
+| [`audit_quality`](#audit_quality) | Low-resolution files and old video formats. `movie_download` searches for better. |
+| [`audit_size`](#audit_size) | Files far too small or too large for their quality. `history_mark_failed` rejects the release. |
+| [`audit_language`](#audit_language) | Files with no audio in the film's original language. `release_search` finds another copy. |
+| [`audit_subtitles`](#audit_subtitles) | Films whose audio and subtitles are both in languages you don't follow. A list for a subtitle tool. |
+| [`audit_dynamic_range`](#audit_dynamic_range) | Files named HDR or Dolby Vision whose video is not, and Dolby Vision with no HDR10 under it. `history_mark_failed` rejects the release. |
+| [`audit_year_mismatch`](#audit_year_mismatch) | Folders whose year disagrees with the film's. `movie_edit` renames the folder. |
+| [`audit_naming`](#audit_naming) | Files and folders not named the way Radarr would name them. `movie_rename` renames them. |
+| [`audit_unmapped_folders`](#audit_unmapped_folders) | Folders on disk that no film in Radarr uses. `movie_add` takes one in. |
+| [`audit_disk_space`](#audit_disk_space) | Root folders low on space, or out of Radarr's reach. `movie_batch_edit` moves films elsewhere. |
+| [`audit_missing_folders`](#audit_missing_folders) | Films whose folder is no longer on disk. `movie_edit` points the film at where it is now. |
+| [`audit_untracked_files`](#audit_untracked_files) | Extra video files sitting in a film's folder. `import_apply` imports one. |
+| [`audit_missing_metadata`](#audit_missing_metadata) | Films missing a poster, an overview, a runtime or the like. `movie_refresh` fetches it again. |
+| [`audit_removed`](#audit_removed) | Films TMDB no longer lists. Usually a duplicate entry that was merged away. |
+| [`audit_collection_gaps`](#audit_collection_gaps) | Collections you hold only part of. `movie_add` or `collection_edit` fills the gaps. |
+| [`audit_queue`](#audit_queue) | Downloads that will not finish on their own. `import_apply` imports one, `queue_remove` clears it. |
 
 Most audits are one request for the whole library, because Radarr answers every film with its file and what its probe found inside it. Two are slower, `audit_naming` and `audit_untracked_files`: they ask Radarr about every film in turn, so `audit_all` leaves them out unless called with `deep`.
 

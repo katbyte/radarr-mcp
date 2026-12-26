@@ -2,19 +2,13 @@
 
 package radarr_test
 
-// The read sweep: every GET operation in the definitions, called against the
-// running Radarr with arguments resolved from the fixtures, and its answer
-// decoded (or its file read). The bespoke tests prove the shapes the tools
-// rely on field by field; the sweep proves the rest of the read surface
-// answers in its documented status with something in it, that every field
-// the server sends is one its model declares, and that it keeps doing so as
-// the definitions change: a GET the importer adds is swept on the next run
-// with nothing to write, and one that fails must be classified here.
+// The read sweep: every GET operation in the definitions, called against the running Radarr with arguments resolved from the fixtures, and its answer
+// decoded (or its file read). The bespoke tests prove the shapes the tools rely on field by field; the sweep proves the rest of the read surface
+// answers in its documented status with something in it, that every field the server sends is one its model declares, and that it keeps doing so as
+// the definitions change: a GET the importer adds is swept on the next run with nothing to write, and one that fails must be classified here.
 //
-// The sweep itself is pandorest's (github.com/katbyte/pandorest/sweep); what
-// is here is this suite's fixtures and its cases. Every operation either
-// answers with something, or has a case that says why not. A case whose
-// operation starts answering fails the sweep, so a stale case is noticed and
+// The sweep itself is pandorest's (github.com/katbyte/pandorest/sweep); what is here is this suite's fixtures and its cases. Every operation either
+// answers with something, or has a case that says why not. A case whose operation starts answering fails the sweep, so a stale case is noticed and
 // removed, the way a stale importer workaround is.
 
 import (
@@ -33,18 +27,17 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// TestReadSweep calls every GET against the fixtures.
-// One of every resource a GET can address is created first - a tag, a
-// custom filter, custom format, release profile, remote path mapping, auto
-// tagging rule, exclusion, notification and import list - so each by-id GET
-// has something real to read.
+// TestReadSweep calls every GET against the fixtures. One of every resource a GET can address is created first - a tag, a custom filter, custom
+// format, release profile, remote path mapping, auto tagging rule, exclusion, notification and import list - so each by-id GET has something real to
+// read.
 func TestReadSweep(t *testing.T) {
 	ctx := skipUnlessUp(t)
 	l := fixtures(t)
 	d := downloads(t)
 	a := film(ctx, t, alien)
 
-	// a subtitle beside Alien's file, which the rescan further down finds and Radarr then keeps track of as an extra file. It is laid out first: the container sees a new file on this machine's disk a moment after it is written
+	// a subtitle beside Alien's file, which the rescan further down finds and Radarr then keeps track of as an extra file. It is laid out first: the
+	// container sees a new file on this machine's disk a moment after it is written
 	subtitle := testenv.HostPath(alien.Path + "/" + strings.TrimSuffix(alien.File, ".mkv") + ".en.srt")
 	if err := os.WriteFile(subtitle, []byte("1\n00:00:01,000 --> 00:00:03,000\nIn space no one can hear you scream.\n"), 0o644); err != nil { //nolint:gosec // the container reads it as another user
 		t.Fatal(err)
@@ -105,7 +98,8 @@ func TestReadSweep(t *testing.T) {
 	t.Cleanup(func() { _, _ = sdk.DeleteExclusionsById(context.WithoutCancel(ctx), exclusion.Id) })
 	notification := must(sdk.PostNotification(ctx, webhook(t, "SDK Sweep"))).Answer
 	t.Cleanup(func() { _, _ = sdk.DeleteNotificationById(context.WithoutCancel(ctx), notification.Id) })
-	// the list is switched on and read once, so that there are films a list offers to read: this Radarr's own, every one of them in the library already
+	// the list is switched on and read once, so that there are films a list offers to read: this Radarr's own, every one of them in the library
+	// already
 	offering := selfList("SDK Sweep")
 	offering.Enabled = new(true)
 	list := must(sdk.PostImportList(ctx, offering)).Answer
@@ -169,9 +163,8 @@ func TestReadSweep(t *testing.T) {
 			"update/filename":      updateLog,
 			"mediacover/movieId":   id(int(a.Id)),
 			"filename":             "poster.jpg",
-			// a file at the top of /Content: the SDK escapes a path
-			// argument, so a slash in it would reach the catch-all route as
-			// %2F and name nothing
+			// a file at the top of /Content: the SDK escapes a path argument, so a slash in it would reach the catch-all route as %2F and name
+			// nothing
 			"content/path": "styles.css",
 			"path":         "movie/" + id(int(a.TmdbId)),
 		},
@@ -192,8 +185,7 @@ func TestReadSweep(t *testing.T) {
 	}
 
 	cases := map[string]sweep.Case{
-		// both answer for a film or a folder, and need one or the other: Radarr
-		// answers 400 or 500 with neither, which one parameter cannot declare
+		// both answer for a film or a folder, and need one or the other: Radarr answers 400 or 500 with neither, which one parameter cannot declare
 		"GetMovieFile": {Options: map[string]any{"MovieId": a.Id}},
 		// extra files are a film's, and the document does not say the film has to be named: asked for none, Radarr answers none
 		"GetExtraFile":    {Options: map[string]any{"MovieId": a.Id}},
@@ -262,8 +254,7 @@ func webhook(t *testing.T, name string) radarr.NotificationResource {
 	}
 }
 
-// selfList is Radarr's "another Radarr" import list, pointed at this Radarr:
-// the one list that needs nothing outside the container.
+// selfList is Radarr's "another Radarr" import list, pointed at this Radarr: the one list that needs nothing outside the container.
 func selfList(name string) radarr.ImportListResource {
 	return radarr.ImportListResource{
 		Name: name, Implementation: "RadarrImport", ConfigContract: "RadarrSettings", ListType: radarr.ImportListTypeProgram,

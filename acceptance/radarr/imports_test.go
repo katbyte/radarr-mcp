@@ -17,10 +17,8 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// TestManualImport imports a file by hand, the way the UI's manual import
-// does: it lists what Radarr would import from a folder, has a candidate
-// reprocessed with the film chosen for it, and runs the import command,
-// which tells the webhook.
+// TestManualImport imports a file by hand, the way the UI's manual import does: it lists what Radarr would import from a folder, has a candidate
+// reprocessed with the film chosen for it, and runs the import command, which tells the webhook.
 func TestManualImport(t *testing.T) {
 	ctx := skipUnlessUp(t)
 	fixtures(t)
@@ -40,8 +38,7 @@ func TestManualImport(t *testing.T) {
 	}
 	c := candidates[0]
 
-	// a candidate reprocessed with a film chosen for it is answered again,
-	// with that film and Radarr's decision on the file for it
+	// a candidate reprocessed with a film chosen for it is answered again, with that film and Radarr's decision on the file for it
 	reprocessed := must(sdk.PostManualImport(ctx, []radarr.ManualImportReprocessResource{{
 		Path: path, MovieId: a3.Id, Quality: c.Quality, Languages: c.Languages, ReleaseGroup: "MAN",
 	}})).Answer
@@ -58,8 +55,7 @@ func TestManualImport(t *testing.T) {
 		return sdk.DeleteNotificationById(ctx, hook.Id)
 	})
 
-	// the import itself is a command, which takes the files and the film
-	// each goes to
+	// the import itself is a command, which takes the files and the film each goes to
 	completed(t, must(sdk.ManualImportAndWait(ctx, radarr.ManualImportCommand{ImportMode: "copy", Files: []radarr.ManualImportCommandFiles{{Path: path, MovieId: a3.Id, Quality: c.Quality, Languages: c.Languages, ReleaseGroup: "MAN"}}}, commandWait)))
 
 	// Alien³ has the file now, a copy: the one in the folder is still there
@@ -76,11 +72,9 @@ func TestManualImport(t *testing.T) {
 	}
 }
 
-// TestCommands cancels a command. Radarr cancels only a command still
-// queued, and runs its commands on two threads, each as soon as it can: a
-// command waits only while both are busy. A search waits on every indexer,
-// so with an indexer that answers only when told, each search holds a
-// thread, and the command after two of them waits.
+// TestCommands cancels a command. Radarr cancels only a command still queued, and runs its commands on two threads, each as soon as it can: a command
+// waits only while both are busy. A search waits on every indexer, so with an indexer that answers only when told, each search holds a thread, and
+// the command after two of them waits.
 func TestCommands(t *testing.T) {
 	ctx := skipUnlessUp(t)
 	downloads(t)
@@ -109,8 +103,7 @@ func TestCommands(t *testing.T) {
 	for _, f := range []filmFixture{alien, aliens, bladeRunner, dune1984} {
 		search := must(sdk.MoviesSearch(ctx, radarr.MoviesSearchCommand{MovieIds: []radarr.MovieID{film(ctx, t, f).Id}})).Answer
 		searches = append(searches, search.Id)
-		// it searches the held indexer and waits, unless there is no
-		// thread for it
+		// it searches the held indexer and waits, unless there is no thread for it
 		if !poll(30*time.Second, func() bool { return hooks.held() == len(searches) || status(search.Id) == radarr.CommandStatusQueued }) {
 			t.Fatalf("the search of %s neither waits on the indexer nor for a thread", f.Title)
 		}
@@ -128,8 +121,7 @@ func TestCommands(t *testing.T) {
 	if waiting == nil {
 		t.Fatal("no command ever had to wait")
 	}
-	// cancelled, it is taken off the queue and never runs - but it reads as
-	// queued still, then and after: Radarr drops it from the queue without
+	// cancelled, it is taken off the queue and never runs - but it reads as queued still, then and after: Radarr drops it from the queue without
 	// recording that it was cancelled
 	must(sdk.DeleteCommandById(ctx, waiting.Id))
 	release()

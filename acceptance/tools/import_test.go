@@ -13,12 +13,10 @@ import (
 	"github.com/katbyte/radarr-mcp/lib/testenv"
 )
 
-// importDrop is a folder outside every root folder a file can be dropped in
-// by hand, the way a download that no client reported ends up.
+// importDrop is a folder outside every root folder a file can be dropped in by hand, the way a download that no client reported ends up.
 const importDrop = "/media/downloads/manual"
 
-// import_scan lists what Radarr would make of a folder's files, and why it
-// would refuse each: the 1080p copy of Contact beside the 2160p one Radarr
+// import_scan lists what Radarr would make of a folder's files, and why it would refuse each: the 1080p copy of Contact beside the 2160p one Radarr
 // took is not an upgrade.
 func TestImportScan(t *testing.T) {
 	out := suite.Call(t, "import_scan", map[string]any{"folder": messyRoot + "/Contact (1997)"})
@@ -37,8 +35,7 @@ func TestImportScan(t *testing.T) {
 	if len(byMovie) != 1 || acctest.Str(byMovie[0]["path"]) != acctest.Str(f["path"]) {
 		t.Errorf("Contact by film = %v", byMovie)
 	}
-	// a folder whose one file the library tracks, though its name reads as
-	// a film of 2049, has nothing to import
+	// a folder whose one file the library tracks, though its name reads as a film of 2049, has nothing to import
 	if got := acctest.Rows(t, suite.Call(t, "import_scan", map[string]any{"movie": "Blade Runner 2049"})["files"], "files"); len(got) != 0 {
 		t.Errorf("Blade Runner 2049's folder = %v", got)
 	}
@@ -52,8 +49,7 @@ func TestImportScan(t *testing.T) {
 	}
 }
 
-// import_identify says which film each folder no film is in holds: what is
-// in it, and what TMDB offers for its name - the step before movie_add takes
+// import_identify says which film each folder no film is in holds: what is in it, and what TMDB offers for its name - the step before movie_add takes
 // the folder into the library.
 func TestImportIdentify(t *testing.T) {
 	out := suite.Call(t, "import_identify", nil)
@@ -103,8 +99,7 @@ func TestImportIdentify(t *testing.T) {
 	}
 }
 
-// import_apply imports a file dropped outside the library into a film, moved
-// and named by the scheme; with copy, the dropped file stays where it was;
+// import_apply imports a file dropped outside the library into a film, moved and named by the scheme; with copy, the dropped file stays where it was;
 // and a quality given overrides the one Radarr parsed.
 func TestImportApply(t *testing.T) {
 	addScratch(t)

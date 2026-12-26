@@ -14,10 +14,8 @@ import (
 	"github.com/katbyte/radarr-mcp/lib/testenv"
 )
 
-// The scratch film: added, edited, moved, renamed and deleted by the tests
-// that need a film they can do anything to, so the fixtures the audits read
-// are never touched. Its file is a copy of a clean fixture's, laid out fresh
-// by each test that adds it.
+// The scratch film: added, edited, moved, renamed and deleted by the tests that need a film they can do anything to, so the fixtures the audits read
+// are never touched. Its file is a copy of a clean fixture's, laid out fresh by each test that adds it.
 const (
 	scratchTitle  = "Moon"
 	scratchYear   = 2009
@@ -26,20 +24,16 @@ const (
 	scratchFile   = scratchFolder + "/Moon (2009) Bluray-1080p.mkv"
 )
 
-// addScratch lays out the scratch film's folder and adds it, removing it
-// (and, when the test deleted nothing itself, its folder) afterwards.
+// addScratch lays out the scratch film's folder and adds it, removing it (and, when the test deleted nothing itself, its folder) afterwards.
 func addScratch(t *testing.T) map[string]any {
 	t.Helper()
 
 	return addScratchAs(t, scratchFile)
 }
 
-// addScratchAs is addScratch with the film's file under a name of the test's
-// own, for one that needs Radarr to find it named some other way. The file
-// is laid out under that name from the start: one renamed on this machine
-// after Radarr has seen it can still be there, for a moment, as the
-// container sees its media, and Radarr then refuses to rename a file to a
-// name it believes is taken.
+// addScratchAs is addScratch with the film's file under a name of the test's own, for one that needs Radarr to find it named some other way. The file
+// is laid out under that name from the start: one renamed on this machine after Radarr has seen it can still be there, for a moment, as the container
+// sees its media, and Radarr then refuses to rename a file to a name it believes is taken.
 func addScratchAs(t *testing.T, file string) map[string]any {
 	t.Helper()
 
@@ -135,8 +129,7 @@ func TestMovieGet(t *testing.T) {
 		t.Errorf("Alien = %v", alien)
 	}
 
-	// every way of naming a film finds the same one, and two films of one
-	// title have to be told apart
+	// every way of naming a film finds the same one, and two films of one title have to be told apart
 	id := acctest.Num(t, alien["id"], "id")
 	for _, ref := range []string{itoa(id), "tmdb:348", "imdb:tt0078748", "Alien", "alien (1979)"} {
 		if got := suite.Call(t, "movie_get", map[string]any{"movie": ref}); acctest.Num(t, got["id"], "id") != id {
@@ -204,8 +197,7 @@ func TestMovieCredits(t *testing.T) {
 	suite.CallErr(t, "movie_credits", map[string]any{"movie": "Alien (1979)", "type": "extras"})
 }
 
-// A film added into a folder already on disk takes the file there, and is
-// answered with it.
+// A film added into a folder already on disk takes the file there, and is answered with it.
 func TestMovieAdd(t *testing.T) {
 	added := addScratch(t)
 	file := acctest.Object(t, added["file"], "file")
@@ -231,8 +223,7 @@ func TestMovieAdd(t *testing.T) {
 	}
 }
 
-// movie_edit changes only what it is given, and each change is read back
-// from Radarr.
+// movie_edit changes only what it is given, and each change is read back from Radarr.
 func TestMovieEdit(t *testing.T) {
 	addScratch(t)
 	edit := func(args map[string]any) map[string]any {
@@ -292,8 +283,7 @@ func TestMovieEdit(t *testing.T) {
 	}
 }
 
-// movie_batch_edit makes one change to many films; add_tags and remove_tags
-// change each film's own tags, leaving the rest.
+// movie_batch_edit makes one change to many films; add_tags and remove_tags change each film's own tags, leaving the rest.
 func TestMovieBatchEdit(t *testing.T) {
 	films := []any{"Alien (1979)", "Aliens (1986)", "tmdb:8077"}
 	suite.Call(t, "movie_edit", map[string]any{"movie": "Aliens (1986)", "add_tags": []any{"batch-own"}})
@@ -323,8 +313,7 @@ func TestMovieBatchEdit(t *testing.T) {
 	}
 }
 
-// A refresh reads TMDB again and a rescan reads the folder again: a file
-// taken away is dropped, and one put back is picked up.
+// A refresh reads TMDB again and a rescan reads the folder again: a file taken away is dropped, and one put back is picked up.
 func TestMovieRefreshAndRescan(t *testing.T) {
 	addScratch(t)
 	out := suite.Call(t, "movie_refresh", map[string]any{"movies": []any{"Moon"}})
@@ -355,8 +344,7 @@ func TestMovieRefreshAndRescan(t *testing.T) {
 	}
 }
 
-// movie_rename previews by default, renames with preview false, and says so
-// when Radarr's renaming is off.
+// movie_rename previews by default, renames with preview false, and says so when Radarr's renaming is off.
 func TestMovieRename(t *testing.T) {
 	// the scratch film's file under a scene name, which the scheme renames
 	scene := scratchFolder + "/moon.2009.1080p.bluray.x264-GRP.mkv"
@@ -391,8 +379,7 @@ func TestMovieRename(t *testing.T) {
 	}
 }
 
-// moviefile_edit corrects what Radarr believes about a file, and Radarr
-// decides the file's standing from it: graded 720p, it falls under its
+// moviefile_edit corrects what Radarr believes about a file, and Radarr decides the file's standing from it: graded 720p, it falls under its
 // profile's cutoff.
 func TestMovieFileEdit(t *testing.T) {
 	addScratch(t)
@@ -424,8 +411,7 @@ func TestMovieFileEdit(t *testing.T) {
 	}
 }
 
-// moviefile_delete takes the file off disk and leaves the film, missing, and
-// only once it is confirmed: before that it says which file it would take.
+// moviefile_delete takes the file off disk and leaves the film, missing, and only once it is confirmed: before that it says which file it would take.
 func TestMovieFileDelete(t *testing.T) {
 	addScratch(t)
 	would := suite.Call(t, "moviefile_delete", map[string]any{"movie": "Moon"})
@@ -459,8 +445,7 @@ func TestMovieFileDelete(t *testing.T) {
 	}
 }
 
-// movie_delete removes the film, and its folder only when asked, and only
-// once it is confirmed: before that it says what it would remove.
+// movie_delete removes the film, and its folder only when asked, and only once it is confirmed: before that it says what it would remove.
 func TestMovieDelete(t *testing.T) {
 	addScratch(t)
 	would := suite.Call(t, "movie_delete", map[string]any{"movie": "Moon", "delete_files": true})
@@ -487,8 +472,7 @@ func TestMovieDelete(t *testing.T) {
 	if !acctest.BoolOf(out["files_deleted"]) || !acctest.BoolOf(out["excluded"]) {
 		t.Errorf("deleted with files = %v", out)
 	}
-	// Radarr deletes the folder and adds the exclusion in event handlers of
-	// their own, a moment after the delete has answered
+	// Radarr deletes the folder and adds the exclusion in event handlers of their own, a moment after the delete has answered
 	if !acctest.EventuallyWithin(time.Minute, func() bool {
 		_, err := os.Stat(testenv.HostPath(scratchFolder))
 		return os.IsNotExist(err)

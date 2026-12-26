@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- **Every tool only reads until `--enable-write` is given.** `--enable-delete` and `--ask` need it, and `--read-only` is gone: add `RADARR_ENABLE_WRITE=true` to keep the writes.
+- **The key never crosses the network as plain text.** A Radarr over `http://` off this machine is refused unless `--allow-http` says so.
+- **One settings file, in your home folder.** One in the current folder is no longer read; `--config` names another.
+- **A name in the settings file that is no setting stops the start.** Before, it did nothing.
+
+### Added
+
+- **`--ask` asks you before each write or delete,** so nothing changes unseen.
+- **How much is logged is a setting.** `--log`, or a `LOG` line in the settings file, beside `RADARR_LOG`.
+- **`--allow-http-for` allows plain http for the Radarr it names alone,** where `--allow-http` allows any.
+
+### Changed
+
+- **Built on go-kt 0.12.1 and pandorest 0.21.1.** Over HTTP it speaks the newest MCP protocol, and older clients work as before.
+- **All text in an answer has hidden characters taken out,** where only some did. A log's stack trace is a list of lines.
+
+### Fixed
+
+- **A mistyped settings line is no longer logged.** The error names the file, not the line, which may hold a key.
+
 ## 0.6.0 (2026-12-20)
 
 ### Changed

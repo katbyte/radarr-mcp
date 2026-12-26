@@ -14,8 +14,7 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// The profiles and the rest of the settings kept as records: each is
-// created, changed, read back and deleted, and a deleted one reads as 404.
+// The profiles and the rest of the settings kept as records: each is created, changed, read back and deleted, and a deleted one reads as 404.
 
 // gone fails the test unless a read of something deleted answers 404.
 func gone[T any](t *testing.T, what string, _ T, err error) {
@@ -26,10 +25,8 @@ func gone[T any](t *testing.T, what string, _ T, err error) {
 	}
 }
 
-// goneFromCache fails the test unless a read of something deleted answers
-// 500 with the KeyNotFoundException Radarr throws when it looks up a custom
-// format or an auto tagging rule by id in its cache of them rather than the
-// database: it never answers 404 for one.
+// goneFromCache fails the test unless a read of something deleted answers 500 with the KeyNotFoundException Radarr throws when it looks up a custom
+// format or an auto tagging rule by id in its cache of them rather than the database: it never answers 404 for one.
 func goneFromCache[T any](t *testing.T, what string, _ T, err error) {
 	t.Helper()
 
@@ -38,8 +35,7 @@ func goneFromCache[T any](t *testing.T, what string, _ T, err error) {
 	}
 }
 
-// removeAfter deletes what a test created when the test ends, if the test
-// has not already: a deleted one answering 404 is fine.
+// removeAfter deletes what a test created when the test ends, if the test has not already: a deleted one answering 404 is fine.
 func removeAfter[T any](ctx context.Context, t *testing.T, what string, del func(context.Context) (T, error)) {
 	t.Helper()
 
@@ -138,8 +134,7 @@ func TestCustomFormats(t *testing.T) {
 func TestDelayProfiles(t *testing.T) {
 	ctx := skipUnlessUp(t)
 
-	// a delay profile other than the default applies to films with its
-	// tags, and no two share a tag
+	// a delay profile other than the default applies to films with its tags, and no two share a tag
 	var profiles [2]radarr.DelayProfileResource
 	for i, label := range []string{"sdk-delay-a", "sdk-delay-b"} {
 		tag := must(sdk.PostTag(ctx, radarr.TagResource{Label: label})).Answer
@@ -163,8 +158,7 @@ func TestDelayProfiles(t *testing.T) {
 		t.Errorf("the delay is %d after the update, want 120", got.UsenetDelay)
 	}
 
-	// the newer profile is ordered after the older; moving the older after
-	// the newer swaps them, and the answer is every profile in its new order
+	// the newer profile is ordered after the older; moving the older after the newer swaps them, and the answer is every profile in its new order
 	order := must(sdk.PutDelayProfileReorderById(ctx, a.Id, b.Id)).Answer
 	ids := make([]int, 0, len(order))
 	for _, p := range slices.SortedFunc(slices.Values(order), func(x, y radarr.DelayProfileResource) int { return x.Order - y.Order }) {
@@ -329,10 +323,8 @@ func TestQualityDefinitions(t *testing.T) {
 		t.Errorf("titled %q after the update", got.Title)
 	}
 
-	// the bulk update answers every definition - as they were: it saves
-	// them without clearing Radarr's cache of them, which it answers from,
-	// and a read shows the change only once the cache expires, seconds
-	// later
+	// the bulk update answers every definition - as they were: it saves them without clearing Radarr's cache of them, which it answers from, and a
+	// read shows the change only once the cache expires, seconds later
 	changed := slices.Clone(all)
 	changed[i].Title = "Blu-ray 1080p (bulk)"
 	got := must(sdk.PutQualityDefinitionUpdate(ctx, changed)).Answer

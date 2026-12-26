@@ -40,12 +40,12 @@ type queueRow struct {
 func queueOf(q *radarr.QueueResource) queueRow {
 	row := queueRow{
 		ID:                  q.Id,
-		Title:               outsideName(q.Title),
+		Title:               q.Title,
 		MovieID:             int(val(q.MovieId)),
 		Status:              string(q.Status),
 		State:               string(q.TrackedDownloadState),
 		Health:              string(q.TrackedDownloadStatus),
-		ErrorMessage:        outsideProse(q.ErrorMessage),
+		ErrorMessage:        q.ErrorMessage,
 		Quality:             qualityName(q.Quality),
 		Size:                int64(q.Size),
 		SizeLeft:            int64(q.Sizeleft),
@@ -67,7 +67,7 @@ func queueOf(q *radarr.QueueResource) queueRow {
 			if sm.Title != "" && sm.Title != q.Title {
 				line = sm.Title + ": " + msg
 			}
-			if line = outsideProse(line); !slices.Contains(row.Messages, line) {
+			if !slices.Contains(row.Messages, line) {
 				row.Messages = append(row.Messages, line)
 			}
 		}
@@ -76,8 +76,7 @@ func queueOf(q *radarr.QueueResource) queueRow {
 	return row
 }
 
-// queueItems reads the whole queue, each item with its film, optionally for
-// some films only, and optionally with the downloads Radarr could not match
+// queueItems reads the whole queue, each item with its film, optionally for some films only, and optionally with the downloads Radarr could not match
 // to a film.
 func queueItems(ctx context.Context, c *radarr.Client, movieIDs []radarr.MovieID, unknown bool) ([]radarr.QueueResource, error) {
 	res, err := c.GetQueueComplete(ctx, radarr.GetQueueOptions{

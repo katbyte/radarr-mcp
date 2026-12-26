@@ -12,10 +12,8 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// The tools cover everything Radarr can do, and this holds them to it: every
-// operation of its API is one a tool calls, or is listed here with why no
-// tool does. An operation the importer adds fails this until it is given a
-// tool or a reason, and a reason for one a tool now calls fails as stale.
+// The tools cover everything Radarr can do, and this holds them to it: every operation of its API is one a tool calls, or is listed here with why no
+// tool does. An operation the importer adds fails this until it is given a tool or a reason, and a reason for one a tool now calls fails as stale.
 
 // Why an operation has no tool of its own.
 const (

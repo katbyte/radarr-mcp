@@ -2,18 +2,13 @@
 
 package radarr_test
 
-// The write coverage: every POST, PUT and DELETE the definitions hold is
-// called by some test, or is listed here with why not. The recorder on the
-// SDK client's transport saw every request; each is matched to the most
-// specific operation whose path template it fits (PUT /api/v3/movie/editor is
-// the editor, not PUT /api/v3/movie/{id} with an id of "editor"). A listed
-// operation that a test does call fails as stale, so the list stays true.
-// The GETs are the read sweep's to cover.
+// The write coverage: every POST, PUT and DELETE the definitions hold is called by some test, or is listed here with why not. The recorder on the SDK
+// client's transport saw every request; each is matched to the most specific operation whose path template it fits (PUT /api/v3/movie/editor is the
+// editor, not PUT /api/v3/movie/{id} with an id of "editor"). A listed operation that a test does call fails as stale, so the list stays true. The
+// GETs are the read sweep's to cover.
 //
-// And the write answers: what every successful write answered is checked
-// against its documented response the way the sweep checks a GET's, so a
-// write that answers more than its document says - a body where it declares
-// none, a field its model lacks - fails the run, whichever test made it.
+// And the write answers: what every successful write answered is checked against its documented response the way the sweep checks a GET's, so a write
+// that answers more than its document says - a body where it declares none, a field its model lacks - fails the run, whichever test made it.
 
 import (
 	"bytes"
@@ -43,9 +38,8 @@ var notExercised = map[string]string{
 	"RenameFiles":                   "renames a fixture's file under the rest of the suite; the tool suite's movie_rename runs it",
 }
 
-// writeCoverage returns every write operation neither called nor listed in
-// notExercised, and every listed one that was called after all, and says
-// how many were called.
+// writeCoverage returns every write operation neither called nor listed in notExercised, and every listed one that was called after all, and says how
+// many were called.
 func writeCoverage() (problems []string, summary string) {
 	ops, err := operations()
 	if err != nil {
@@ -97,13 +91,11 @@ func writeCoverage() (problems []string, summary string) {
 	return problems, fmt.Sprintf("write coverage: %d of %d writes called, %d not exercised (see notExercised)", writes-len(notExercised), writes, len(notExercised))
 }
 
-// nothing is what Radarr's controllers answer when they have nothing to
-// say: an empty object, null, or - from a provider test, which returns the
+// nothing is what Radarr's controllers answer when they have nothing to say: an empty object, null, or - from a provider test, which returns the
 // string "{}" rather than an object - a JSON string holding an empty object.
 var nothing = []string{`{}`, `null`, `"{}"`}
 
-// writeShapes returns every successful write whose answer its operation does
-// not document: JSON with a field its model lacks, or a body other than
+// writeShapes returns every successful write whose answer its operation does not document: JSON with a field its model lacks, or a body other than
 // nothing from an operation documented as answering none.
 func writeShapes() []string {
 	ops, err := operations()
@@ -156,8 +148,7 @@ func writeShapes() []string {
 	return problems
 }
 
-// operation is an operation of the definitions, with the pattern its paths
-// match.
+// operation is an operation of the definitions, with the pattern its paths match.
 type operation struct {
 	*definitions.Operation
 	re     *regexp.Regexp
@@ -195,8 +186,7 @@ func (ops operationList) match(method, path string) *operation {
 	return best
 }
 
-// templateRegexp matches the escaped paths a path template produces:
-// /api/v3/movie/{id} matches /api/v3/movie/7, a placeholder one segment.
+// templateRegexp matches the escaped paths a path template produces: /api/v3/movie/{id} matches /api/v3/movie/7, a placeholder one segment.
 func templateRegexp(template string) *regexp.Regexp {
 	var b strings.Builder
 	b.WriteString("^")
@@ -223,8 +213,7 @@ func templateRegexp(template string) *regexp.Regexp {
 
 var rawMessage = reflect.TypeFor[json.RawMessage]()
 
-// undeclared walks a decoded JSON value beside the Go type it decodes into,
-// and records each object key the type has no field for.
+// undeclared walks a decoded JSON value beside the Go type it decodes into, and records each object key the type has no field for.
 func undeclared(t reflect.Type, v any, seen map[string]bool) {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()

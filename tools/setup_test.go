@@ -15,13 +15,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The tools that set Radarr up, against a canned Radarr that keeps what it is
-// given: each kind of record is added, changed and deleted through the same
-// calls a real one takes, and what the tools sent is read back from it.
+// The tools that set Radarr up, against a canned Radarr that keeps what it is given: each kind of record is added, changed and deleted through the
+// same calls a real one takes, and what the tools sent is read back from it.
 
-// kept is a list of records the fake Radarr holds at one path, the way
-// Radarr holds indexers, profiles and the rest: listed, added with the next
-// id, changed and deleted by id.
+// kept is a list of records the fake Radarr holds at one path, the way Radarr holds indexers, profiles and the rest: listed, added with the next id,
+// changed and deleted by id.
 type kept struct {
 	mu   sync.Mutex
 	rows []map[string]any
@@ -116,8 +114,7 @@ func (f *fakeRadarr) settingsFor(t *testing.T) {
 	f.keep(t, "/api/v3/tag", map[string]any{"id": 1, "label": "4k"})
 }
 
-// setupSession is a session with every tool, deletes and all, whose write
-// log is kept for the test to read.
+// setupSession is a session with every tool, deletes and all, whose write log is kept for the test to read.
 func setupSession(t *testing.T, f *fakeRadarr) (cs *mcp.ClientSession, logged func() []string) {
 	t.Helper()
 
@@ -157,10 +154,8 @@ func webhookKind() map[string]any {
 	}
 }
 
-// A provider is added from the kind Radarr describes, with its settings and
-// switches by name; it is shown without its credentials; it is changed and
-// deleted by name; and the line logged for each write carries the names of
-// what was set and none of the values.
+// A provider is added from the kind Radarr describes, with its settings and switches by name; it is shown without its credentials; it is changed and
+// deleted by name; and the line logged for each write carries the names of what was set and none of the values.
 func TestAProviderIsAddedChangedAndDeleted(t *testing.T) {
 	t.Parallel()
 
@@ -194,7 +189,8 @@ func TestAProviderIsAddedChangedAndDeleted(t *testing.T) {
 		t.Errorf("a notification added off = %v, sent as %v", quiet, notifications.held()[1])
 	}
 	mustCall(t, cs, "notification_delete", map[string]any{"name": "Quiet", "confirm": true})
-	// force saves one whose test would fail. Radarr refuses that on an add whatever it is told, so it is added switched off, which Radarr does not test, and switched on with a change, which Radarr saves untested when told to
+	// force saves one whose test would fail. Radarr refuses that on an add whatever it is told, so it is added switched off, which Radarr does not
+	// test, and switched on with a change, which Radarr saves untested when told to
 	forced := mustCall(t, cs, "notification_add", map[string]any{"kind": "Webhook", "name": "Forced", "force": true, "settings": map[string]any{"password": "hunter3"}})
 	posts, puts := f.requests(http.MethodPost, "/api/v3/notification"), f.requests(http.MethodPut, "/api/v3/notification/"+fmt.Sprint(forced["id"]))
 	if !is(object(forced["options"])["onGrab"], true) || !strings.Contains(posts[len(posts)-1].Body, `"onGrab":false`) || len(puts) != 1 || !strings.Contains(puts[0].Body, `"onGrab":true`) || !strings.Contains(puts[0].Body, "hunter3") || !strings.Contains(puts[0].Query, "forceSave=true") {
@@ -241,8 +237,7 @@ func TestAProviderIsAddedChangedAndDeleted(t *testing.T) {
 	}
 }
 
-// A test of one provider that fails is the answer, whichever way Radarr
-// refuses it: a 400 with what is wrong from most kinds, a 500 from a
+// A test of one provider that fails is the answer, whichever way Radarr refuses it: a 400 with what is wrong from most kinds, a 500 from a
 // notification that could not be sent.
 func TestAFailedProviderTestIsARow(t *testing.T) {
 	t.Parallel()
@@ -266,8 +261,7 @@ func TestAFailedProviderTestIsARow(t *testing.T) {
 	}
 }
 
-// Radarr's test of every provider fails whole when one cannot be reached at
-// all: each one that is switched on is then tested by itself, so the others
+// Radarr's test of every provider fails whole when one cannot be reached at all: each one that is switched on is then tested by itself, so the others
 // still get their answer, and one that is off is left out as Radarr leaves it.
 func TestATestOfEveryProviderSurvivesOneThatCannotBeReached(t *testing.T) {
 	t.Parallel()
@@ -300,8 +294,7 @@ func TestATestOfEveryProviderSurvivesOneThatCannotBeReached(t *testing.T) {
 	}
 }
 
-// What a setting can be set to is asked of the service the provider talks
-// to, with the settings given, for one Radarr has or a kind not added yet.
+// What a setting can be set to is asked of the service the provider talks to, with the settings given, for one Radarr has or a kind not added yet.
 func TestProviderOptions(t *testing.T) {
 	t.Parallel()
 
@@ -332,8 +325,7 @@ func TestProviderOptions(t *testing.T) {
 	mustFail(t, cs, "provider_options", map[string]any{"provider": "pigeons", "kind": "Webhook", "setting": "devices"}, "no provider")
 }
 
-// A setting is a credential by its name as well as by Radarr's mark, which
-// not every one that holds a credential carries.
+// A setting is a credential by its name as well as by Radarr's mark, which not every one that holds a credential carries.
 func TestASettingIsACredentialByItsName(t *testing.T) {
 	t.Parallel()
 
@@ -348,8 +340,7 @@ func TestASettingIsACredentialByItsName(t *testing.T) {
 	}
 }
 
-// A test that only warns is of a provider Radarr would still save: its row is
-// valid, and carries the warning.
+// A test that only warns is of a provider Radarr would still save: its row is valid, and carries the warning.
 func TestAProviderTestThatOnlyWarnsIsValid(t *testing.T) {
 	t.Parallel()
 
@@ -365,8 +356,7 @@ func TestAProviderTestThatOnlyWarnsIsValid(t *testing.T) {
 	}
 }
 
-// The films the import lists offer are shown with the lists they are on by
-// name; what Radarr is asked to add to them is what was asked for; and
+// The films the import lists offer are shown with the lists they are on by name; what Radarr is asked to add to them is what was asked for; and
 // new_only leaves the ones the library does not hold and nothing keeps out.
 func TestImportListMovies(t *testing.T) {
 	t.Parallel()
@@ -399,10 +389,8 @@ func TestImportListMovies(t *testing.T) {
 	}
 }
 
-// A record is added by its values as Radarr names them, with its tags by
-// label; a name it does not have is refused with the ones it does; the
-// default delay profile cannot be deleted; and a custom format is made of
-// conditions built from the kinds Radarr describes.
+// A record is added by its values as Radarr names them, with its tags by label; a name it does not have is refused with the ones it does; the default
+// delay profile cannot be deleted; and a custom format is made of conditions built from the kinds Radarr describes.
 func TestARecordIsAddedChangedAndDeleted(t *testing.T) {
 	t.Parallel()
 
@@ -461,8 +449,7 @@ func TestARecordIsAddedChangedAndDeleted(t *testing.T) {
 	}
 }
 
-// Radarr's own settings are shown without their credentials, changed by
-// name, and read back: one that decides how Radarr is reached waits for
+// Radarr's own settings are shown without their credentials, changed by name, and read back: one that decides how Radarr is reached waits for
 // confirm, and one Radarr took and did not keep is said to be not kept.
 func TestServerSettings(t *testing.T) {
 	t.Parallel()
@@ -577,8 +564,7 @@ func TestNoCredentialOfRadarrsOwnIsLogged(t *testing.T) {
 	}
 }
 
-// A quality profile is added as a copy of another, changed by the names of
-// its qualities and custom formats, and deleted only when no film is on it.
+// A quality profile is added as a copy of another, changed by the names of its qualities and custom formats, and deleted only when no film is on it.
 func TestQualityProfileAddAndDelete(t *testing.T) {
 	t.Parallel()
 
@@ -617,10 +603,8 @@ func TestQualityProfileAddAndDelete(t *testing.T) {
 	mustFail(t, cs, "qualityprofile_delete", map[string]any{"profile": "HD-1080p", "confirm": true}, "1 film is on HD-1080p")
 }
 
-// Putting a backup back, a restart and a shutdown each change nothing until
-// confirmed, and say what they would do; a command that has finished is not
-// stopped; and the folders Radarr can reach are listed with their paths as
-// Radarr gives them.
+// Putting a backup back, a restart and a shutdown each change nothing until confirmed, and say what they would do; a command that has finished is not
+// stopped; and the folders Radarr can reach are listed with their paths as Radarr gives them.
 func TestRunningRadarr(t *testing.T) {
 	t.Parallel()
 
@@ -688,8 +672,7 @@ func TestRunningRadarr(t *testing.T) {
 	}
 }
 
-// A release held back in the queue is grabbed by its id, and one that is
-// already downloading is refused; a release pushed from elsewhere is answered
+// A release held back in the queue is grabbed by its id, and one that is already downloading is refused; a release pushed from elsewhere is answered
 // with what Radarr made of it.
 func TestQueueGrabAndReleasePush(t *testing.T) {
 	t.Parallel()
@@ -741,8 +724,7 @@ func rowsOfStrings(v any) []string {
 	return out
 }
 
-// Every tool that is added by a kind of thing names its kind in the answer
-// of provider_kinds, so that an add can be filled in without a guess.
+// Every tool that is added by a kind of thing names its kind in the answer of provider_kinds, so that an add can be filled in without a guess.
 func TestProviderKindsKnowsEveryFamily(t *testing.T) {
 	t.Parallel()
 

@@ -1,15 +1,10 @@
-// Package workarounds is what is radarr-mcp's own about generating its
-// client: the one service pandorest generates here, and a named fix for each
-// thing Radarr's API document gets wrong. The generator itself is
-// github.com/katbyte/pandorest.
+// Package workarounds is what is radarr-mcp's own about generating its client: the one service pandorest generates here, and a named fix for each
+// thing Radarr's API document gets wrong. The generator itself is github.com/katbyte/pandorest.
 //
-// Every workaround patches the loaded document before it is read, and every
-// one first checks that the bug it fixes is still there: when the document no
-// longer has the problem the workaround fails the import instead of silently
-// doing nothing, so dead workarounds get deleted rather than accumulating.
-// Only the shape of the document belongs here: what an operation takes and
-// answers. Behaviour the document cannot express stays in the tools, next to
-// the live tests that found it.
+// Every workaround patches the loaded document before it is read, and every one first checks that the bug it fixes is still there: when the document
+// no longer has the problem the workaround fails the import instead of silently doing nothing, so dead workarounds get deleted rather than
+// accumulating. Only the shape of the document belongs here: what an operation takes and answers. Behaviour the document cannot express stays in the
+// tools, next to the live tests that found it.
 package workarounds
 
 import (
@@ -20,8 +15,7 @@ import (
 	"github.com/katbyte/pandorest/shapes"
 )
 
-// Service is the name the document, its definitions and every workaround
-// carry.
+// Service is the name the document, its definitions and every workaround carry.
 const Service = "radarr"
 
 // Services is the one API generated here.
@@ -29,7 +23,8 @@ var Services = []config.Service{{
 	Name:    Service,
 	Package: "radarr",
 	Output:  "sdk/radarr",
-	// Swashbuckle leaves the document without operationIds, so the methods are named from the method and the path, with the prefix every path carries left out: GET /api/v3/movie/{id} is GetMovieById
+	// Swashbuckle leaves the document without operationIds, so the methods are named from the method and the path, with the prefix every path carries
+	// left out: GET /api/v3/movie/{id} is GetMovieById
 	Naming:     config.PathNaming,
 	PathPrefix: "/api/v3",
 	Words:      radarrWords,
@@ -103,9 +98,8 @@ var Services = []config.Service{{
 	},
 }}
 
-// radarrWords are the path segments of Radarr's API that run two or more
-// words together, spelled the way its tags and models spell them, so that
-// GET /api/v3/moviefile/{id} is GetMovieFileById.
+// radarrWords are the path segments of Radarr's API that run two or more words together, spelled the way its tags and models spell them, so that GET
+// /api/v3/moviefile/{id} is GetMovieFileById.
 var radarrWords = map[string]string{
 	"alttitle":          "AltTitle",
 	"autotagging":       "AutoTagging",

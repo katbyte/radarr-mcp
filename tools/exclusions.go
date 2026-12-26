@@ -24,8 +24,7 @@ func exclusionOf(e *radarr.ImportListExclusionResource) exclusionRow {
 	return exclusionRow{ID: e.Id, TmdbID: int(e.TmdbId), Title: e.MovieTitle, Year: e.MovieYear}
 }
 
-// exclusions reads every import list exclusion, a page at a time (the
-// unpaged list is deprecated).
+// exclusions reads every import list exclusion, a page at a time (the unpaged list is deprecated).
 func exclusions(ctx context.Context, c *radarr.Client) ([]radarr.ImportListExclusionResource, error) {
 	res, err := c.GetExclusionsPagedComplete(ctx, radarr.GetExclusionsPagedOptions{})
 	if err != nil {
@@ -109,8 +108,7 @@ func registerExclusionTools(r *registry) {
 		if len(in.IDs) == 0 {
 			return nil, exclusionRemoveOut{}, errors.New("no exclusion ids: exclusion_list gives them")
 		}
-		// Radarr answers 200 to deleting an exclusion that is not there, so
-		// the ids are checked first rather than reported removed
+		// Radarr answers 200 to deleting an exclusion that is not there, so the ids are checked first rather than reported removed
 		all, err := exclusions(ctx, client)
 		if err != nil {
 			return nil, exclusionRemoveOut{}, err

@@ -12,22 +12,20 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// Everything Radarr is set up with that comes in kinds - an indexer, a
-// download client, an import list, a notification, a metadata consumer, a
-// condition of a custom format or of an auto tagging rule - keeps its
-// settings as a list of named fields (baseUrl, apiKey, categories...), each
-// marked with how private its value is. The tools show and take them as a map
-// by name.
+// Everything Radarr is set up with that comes in kinds - an indexer, a download client, an import list, a notification, a metadata consumer, a
+// condition of a custom format or of an auto tagging rule - keeps its settings as a list of named fields (baseUrl, apiKey, categories...), each
+// marked with how private its value is. The tools show and take them as a map by name.
 
-// secretNames are the settings that hold a credential and are not named for
-// what they are: a webhook's address is itself the key, and so are the
+// secretNames are the settings that hold a credential and are not named for what they are: a webhook's address is itself the key, and so are the
 // addresses Apprise is told to send to, which carry each service's token.
 var secretNames = []string{"pass", "signinurl", "webhookurl", "statelessurls"}
 
-// secretName reports whether a setting's name says it holds a credential.
-// Radarr does not mark every one that does: its list that reads another
-// Radarr keeps that Radarr's API key in a field it marks as nothing in
-// particular.
+// askedSecrets are the settings holding a credential whose names go-kt does not read as one, so a question put to the person (--ask) blanks them too:
+// those above, the ones Radarr marks private and the ones ending in key, as Radarr's schemas name them, and a webhook's headers.
+var askedSecrets = append([]string{"configurationKey", "consumerKey", "headers", "key", "senderNumber", "userKey"}, secretNames...)
+
+// secretName reports whether a setting's name says it holds a credential. Radarr does not mark every one that does: its list that reads another
+// Radarr keeps that Radarr's API key in a field it marks as nothing in particular.
 func secretName(name string) bool {
 	lower := strings.ToLower(name)
 	if strings.Contains(lower, "password") || slices.Contains(secretNames, lower) {
@@ -37,8 +35,7 @@ func secretName(name string) bool {
 	return slices.ContainsFunc([]string{"key", "token", "secret", "passphrase", "cookie"}, func(end string) bool { return strings.HasSuffix(lower, end) })
 }
 
-// secret reports whether a field holds a credential: an API key, a password,
-// a token, a webhook address that is itself the key.
+// secret reports whether a field holds a credential: an API key, a password, a token, a webhook address that is itself the key.
 func secret(f *radarr.Field) bool {
 	// a user name is marked private too, for Radarr's logs: it is who a thing signs in as, not what it signs in with, and Radarr shows it
 	if f.Privacy == radarr.PrivacyLevelPassword || f.Privacy == radarr.PrivacyLevelApiKey {
@@ -49,10 +46,8 @@ func secret(f *radarr.Field) bool {
 	return strings.EqualFold(f.Type, "password") || strings.EqualFold(f.Type, "keyValueList") || secretName(f.Name)
 }
 
-// shownFields are fields as a map by name, without the credentials and
-// without the empty ones. A credential that is set is listed by name in
-// credentials, so a caller can see that a key is there without seeing it.
-// The notes a kind writes to its user (info fields) are left out.
+// shownFields are fields as a map by name, without the credentials and without the empty ones. A credential that is set is listed by name in
+// credentials, so a caller can see that a key is there without seeing it. The notes a kind writes to its user (info fields) are left out.
 func shownFields(fields []radarr.Field) (shown map[string]any, credentials []string) {
 	shown = map[string]any{}
 	for i := range fields {
@@ -71,12 +66,11 @@ func shownFields(fields []radarr.Field) (shown map[string]any, credentials []str
 	return shown, credentials
 }
 
-// outsideValue is a setting's value made safe to show: text is whatever
-// someone typed or a site answered, so it is cleaned as any other is.
+// outsideValue is a setting's value with an address in it shown without what it may carry a credential in: a webhook's or a tracker's can have a key
+// after its "?". It is cleaned first, as every answer is later, so a character that does not show cannot hide an address.
 func outsideValue(v any) any {
-	// an address among a thing's settings is shown without what it may carry a credential in: a webhook's or a tracker's can have a key after its "?"
 	if s, ok := v.(string); ok {
-		return outside.BlankAddresses(outsideProse(s))
+		return outside.BlankAddresses(outside.Text(s, answerLength))
 	}
 
 	return v
@@ -117,7 +111,7 @@ func fieldDocs(fields []radarr.Field) []fieldDoc {
 		if strings.EqualFold(f.Type, "info") {
 			continue
 		}
-		doc := fieldDoc{Name: f.Name, Label: f.Label, Type: f.Type, Help: outsideProse(f.HelpText), OptionsFrom: f.SelectOptionsProviderAction, Advanced: isTrue(f.Advanced), Secret: secret(f)}
+		doc := fieldDoc{Name: f.Name, Label: f.Label, Type: f.Type, Help: f.HelpText, OptionsFrom: f.SelectOptionsProviderAction, Advanced: isTrue(f.Advanced), Secret: secret(f)}
 		if !doc.Secret && !unset(f.Value) {
 			doc.Default = f.Value
 		}
@@ -140,8 +134,7 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-// sameJSON reports whether two values are the same once written as JSON,
-// which is how 30 and 30.0 are one number.
+// sameJSON reports whether two values are the same once written as JSON, which is how 30 and 30.0 are one number.
 func sameJSON(a, b any) bool {
 	ja, errA := json.Marshal(a)
 	jb, errB := json.Marshal(b)
@@ -149,14 +142,11 @@ func sameJSON(a, b any) bool {
 	return errA == nil && errB == nil && bytes.Equal(ja, jb)
 }
 
-// Records are read and written back whole, and what a caller names in one is
-// named the way Radarr's API names it (enableRss, preferredProtocol,
-// backupRetention). So a record is handled as a map of those names, and put
-// back through the client's own type before it is sent, which refuses a name
-// the record does not have and a value of the wrong kind.
+// Records are read and written back whole, and what a caller names in one is named the way Radarr's API names it (enableRss, preferredProtocol,
+// backupRetention). So a record is handled as a map of those names, and put back through the client's own type before it is sent, which refuses a
+// name the record does not have and a value of the wrong kind.
 
-// fromMap is a record made of a map, refusing a name the record does not
-// have and a value of the wrong kind. what names the record in the error.
+// fromMap is a record made of a map, refusing a name the record does not have and a value of the wrong kind. what names the record in the error.
 func fromMap[T any](values map[string]any, what string) (T, error) {
 	v, err := client.FromMap[T](values)
 	if err != nil {
@@ -183,8 +173,7 @@ func idOf(values map[string]any) int {
 	return int(id)
 }
 
-// textOf is a value of a record read as a map, as text; "" when it is not
-// there.
+// textOf is a value of a record read as a map, as text; "" when it is not there.
 func textOf(values map[string]any, name string) string {
 	switch v := values[name].(type) {
 	case string:

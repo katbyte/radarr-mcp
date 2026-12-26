@@ -146,8 +146,7 @@ func registerTagTools(r *registry) {
 		if err != nil {
 			return nil, tagRow{}, err
 		}
-		// Radarr refuses to delete a tag anything still carries (409); the
-		// films are this tool's to take it off, the settings are not
+		// Radarr refuses to delete a tag anything still carries (409); the films are this tool's to take it off, the settings are not
 		if users := tagUsers(t); len(users) > 0 {
 			return nil, tagRow{}, fmt.Errorf("tag %q still limits %s; take it off those first, with each one's edit tool, since deleting it would change which films they serve", t.Label, strings.Join(users, ", "))
 		}
@@ -167,8 +166,7 @@ func registerTagTools(r *registry) {
 // tagLabelRe is what Radarr allows in a tag's label.
 var tagLabelRe = regexp.MustCompile(`^[a-z0-9-]+$`)
 
-// tagLabel is a label as Radarr keeps it, lower case, or an error saying what
-// Radarr would refuse it for.
+// tagLabel is a label as Radarr keeps it, lower case, or an error saying what Radarr would refuse it for.
 func tagLabel(s string) (string, error) {
 	label := strings.ToLower(strings.TrimSpace(s))
 	switch {
@@ -181,8 +179,7 @@ func tagLabel(s string) (string, error) {
 	}
 }
 
-// tagUsers names the settings that carry a tag, other than films: "1
-// indexer", "2 download clients".
+// tagUsers names the settings that carry a tag, other than films: "1 indexer", "2 download clients".
 func tagUsers(t *radarr.TagDetailsResource) []string {
 	var out []string
 	for _, u := range []struct {

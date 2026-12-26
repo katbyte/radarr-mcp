@@ -12,13 +12,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Two more ways a release reaches the download client: one Radarr is holding
-// back in its queue, grabbed now, and one handed to Radarr from elsewhere to
-// decide on.
+// Two more ways a release reaches the download client: one Radarr is holding back in its queue, grabbed now, and one handed to Radarr from elsewhere
+// to decide on.
 
-// waiting reports whether a queue item is a release Radarr has decided on and
-// not yet sent: held back by a delay profile, or with no download client to
-// send it to.
+// waiting reports whether a queue item is a release Radarr has decided on and not yet sent: held back by a delay profile, or with no download client
+// to send it to.
 func waiting(status radarr.QueueStatus) bool {
 	return status == radarr.QueueStatusDelay || status == radarr.QueueStatusDownloadClientUnavailable
 }

@@ -19,14 +19,10 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// The providers - indexers, download clients, import lists, notifications
-// and metadata consumers - share one controller in Radarr, so each is put
-// through the same round: create, update, test one, test all, run an
-// action, edit in bulk and delete in bulk where there is a bulk edit, and
-// delete. Radarr tests a provider before it saves one, so each is one that
-// works here: the fake indexer, a blackhole on folders the test makes, the
-// "another Radarr" list pointed at this one, the webhook receiver, and a
-// metadata consumer, which only writes files.
+// The providers - indexers, download clients, import lists, notifications and metadata consumers - share one controller in Radarr, so each is put
+// through the same round: create, update, test one, test all, run an action, edit in bulk and delete in bulk where there is a bulk edit, and delete.
+// Radarr tests a provider before it saves one, so each is one that works here: the fake indexer, a blackhole on folders the test makes, the "another
+// Radarr" list pointed at this one, the webhook receiver, and a metadata consumer, which only writes files.
 
 // testResult finds a provider's result in a test of every provider.
 func testResult(t *testing.T, results []radarr.ProviderTestAllResult, id int) radarr.ProviderTestAllResult {
@@ -74,8 +70,7 @@ func hookEvents(eventType string, bodies []string) iter.Seq[map[string]any] {
 	}
 }
 
-// actionOptions reads the options a provider action answers with, the
-// choices the settings form offers for one of its fields.
+// actionOptions reads the options a provider action answers with, the choices the settings form offers for one of its fields.
 func actionOptions(t *testing.T, raw json.RawMessage) []map[string]any {
 	t.Helper()
 
@@ -121,8 +116,7 @@ func TestIndexers(t *testing.T) {
 		}
 	}
 
-	// the categories a Newznab indexer offers are an action on it, asked of
-	// the indexer itself
+	// the categories a Newznab indexer offers are an action on it, asked of the indexer itself
 	categories := actionOptions(t, must(sdk.PostIndexerActionByName(ctx, "newznabCategories", b)).Answer)
 	if len(categories) == 0 {
 		t.Error("the indexer offers no categories")
@@ -145,8 +139,7 @@ func TestDownloadClients(t *testing.T) {
 	ctx := skipUnlessUp(t)
 	downloads(t)
 
-	// two more blackholes, each on folders of its own: two watching one
-	// folder would each report every download in it
+	// two more blackholes, each on folders of its own: two watching one folder would each report every download in it
 	ids := make([]radarr.DownloadClientID, 0, 2)
 	for _, name := range []string{"b", "c"} {
 		c := blackhole("SDK Blackhole " + strings.ToUpper(name))
@@ -177,8 +170,7 @@ func TestDownloadClients(t *testing.T) {
 		}
 	}
 
-	// a test of every client answers 400 when one fails, with every
-	// client's result: a blackhole fails once its folders are gone
+	// a test of every client answers 400 when one fails, with every client's result: a blackhole fails once its folders are gone
 	if err := os.RemoveAll(testenv.HostPath("/media/downloads/sdk-c")); err != nil {
 		t.Fatal(err)
 	}
@@ -193,8 +185,7 @@ func TestDownloadClients(t *testing.T) {
 	if r := testResult(t, results, int(ids[0])); !r.IsValid {
 		t.Errorf("the client with folders failed too: %+v", r.ValidationFailures)
 	}
-	// and a test of the one client answers 400 with its failures, which
-	// say whether each is only a warning
+	// and a test of the one client answers 400 with its failures, which say whether each is only a warning
 	c := must(must(sdk.GetDownloadClientById(ctx, ids[1])).Record())
 	one, err := sdk.PostDownloadClientTest(ctx, c)
 	if client.StatusCode(err) != http.StatusBadRequest {
@@ -229,8 +220,7 @@ func TestImportLists(t *testing.T) {
 	ids := make([]int, 0, 2)
 	for _, name := range []string{"SDK List B", "SDK List C"} {
 		l := selfList(name)
-		// enabled, so a test of every list includes it; nothing is added
-		// automatically
+		// enabled, so a test of every list includes it; nothing is added automatically
 		l.Enabled = new(true)
 		created := must(sdk.PostImportList(ctx, l)).Answer
 		removeAfter(ctx, t, name, func(ctx context.Context) (radarr.DeleteImportListByIdResponse, error) {
@@ -255,8 +245,7 @@ func TestImportLists(t *testing.T) {
 		}
 	}
 
-	// the profiles of the other Radarr are an action on the list, which
-	// asks that Radarr: this one, whose profiles include HD-1080p
+	// the profiles of the other Radarr are an action on the list, which asks that Radarr: this one, whose profiles include HD-1080p
 	profiles := actionOptions(t, must(sdk.PostImportListActionByName(ctx, "getProfiles", b)).Answer)
 	if !slices.ContainsFunc(profiles, func(o map[string]any) bool { return o["name"] == "HD-1080p" }) {
 		t.Errorf("the other Radarr's profiles: %v", profiles)
@@ -278,8 +267,7 @@ func TestImportLists(t *testing.T) {
 func TestNotifications(t *testing.T) {
 	ctx := skipUnlessUp(t)
 
-	// Radarr tests a notification before saving it, which sends the
-	// webhook a test event
+	// Radarr tests a notification before saving it, which sends the webhook a test event
 	before := len(hooks.received())
 	n := must(must(sdk.PostNotification(ctx, webhook(t, "SDK Hook"))).Record())
 	removeAfter(ctx, t, "the webhook", func(ctx context.Context) (radarr.DeleteNotificationByIdResponse, error) {
@@ -318,8 +306,7 @@ func TestNotifications(t *testing.T) {
 func TestMetadataConsumers(t *testing.T) {
 	ctx := skipUnlessUp(t)
 
-	// Radarr creates one of each consumer on first start, all disabled; a
-	// second Kodi one, enabled, is what the test adds
+	// Radarr creates one of each consumer on first start, all disabled; a second Kodi one, enabled, is what the test adds
 	var kodi *radarr.MetadataResource
 	for _, m := range must(sdk.GetMetadata(ctx)).Answer {
 		if m.Implementation == "XbmcMetadata" {

@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func serveCmd() *cobra.Command {
+func serveCmd(f *FlagData) *cobra.Command {
 	return &cobra.Command{
 		Use:   "serve",
 		Short: "Run the MCP server (stdio by default, HTTP with --listen)",
@@ -21,14 +21,35 @@ Streamable HTTP transport at /mcp instead, for an always-on deployment such as t
 docker-compose.yml in this repo. --auth-token (RADARR_AUTH_TOKEN) is then required, and
 clients must send "Authorization: Bearer <token>"; to serve with no token at all, which
 lets anyone who can reach the port use every tool, say so with --allow-no-auth
-(RADARR_ALLOW_NO_AUTH=true).`,
+(RADARR_ALLOW_NO_AUTH=true).
+
+Every tool only reads unless --enable-write (RADARR_ENABLE_WRITE=true) is given; the
+tools that delete need --enable-delete as well.
+
+--ask (RADARR_ASK) has each call of a tool that writes, or deletes with --enable-delete,
+ask the person at the client first. It loads no tool the other flags leave out, so it
+needs --enable-write. A client that cannot ask its user is refused those tools; over
+HTTP, so is one older than the 2026-07-28 protocol.
+
+A setting not given as a flag is read from its RADARR_* environment variable, or else from
+~/.radarr-mcp, or the one file --config names.`,
 		Args:          cobra.NoArgs,
-		PreRunE:       ValidateParams(connectionParams),
+		PreRunE:       func(cmd *cobra.Command, _ []string) error { return f.connection(cmd) },
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
 
-			f := GetFlags()
+			opts, err := f.ToolOptions()
+			if err != nil {
+				return err
+			}
+			// an open port is refused before Radarr is asked anything; stdio has no port to guard
+			if f.Serve.Listen != "" {
+				if err := server.CheckAuth(f.Serve); err != nil {
+					return err
+				}
+			}
+
 			client, err := f.NewClient()
 			if err != nil {
 				return err
@@ -41,25 +62,13 @@ lets anyone who can reach the port use every tool, say so with --allow-no-auth
 				Version: version.Version,
 			}, &mcp.ServerOptions{Instructions: server.Instructions(tools.Instructions...), Capabilities: server.FixedTools(), SchemaCache: mcp.NewSchemaCache()})
 
-			registered, err := tools.RegisterAll(srv, client, f.ToolOptions())
+			registered, err := tools.RegisterAll(srv, client, opts)
 			if err != nil {
 				return err
 			}
 			clog.Log.Infof("registered %d tools", len(registered))
 
-			return server.Run(cmd.Context(), srv, f.serveOptions())
+			return server.Run(cmd.Context(), srv, f.Serve)
 		},
-	}
-}
-
-// serveOptions is how this tool serves: stdio, or HTTP at --listen behind
-// --auth-token, with the health probe a container asks outside the check.
-func (f *FlagData) serveOptions() server.Options {
-	return server.Options{
-		Listen:      f.Listen,
-		AuthToken:   f.AuthToken,
-		AllowNoAuth: f.AllowNoAuth,
-		Name:        "radarr-mcp",
-		EnvPrefix:   "RADARR",
 	}
 }

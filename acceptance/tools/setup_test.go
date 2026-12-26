@@ -19,9 +19,8 @@ import (
 	"github.com/katbyte/radarr-mcp/tools"
 )
 
-// The tools that set Radarr up and run it, each through its whole life
-// against the real one: a thing is added, read back as Radarr holds it,
-// changed, and deleted - first without confirm, which must change nothing.
+// The tools that set Radarr up and run it, each through its whole life against the real one: a thing is added, read back as Radarr holds it, changed,
+// and deleted - first without confirm, which must change nothing.
 
 // named finds the row whose value under key is name, or nil.
 func named(rows []map[string]any, key, name string) map[string]any {
@@ -40,8 +39,8 @@ func rowsOf(t *testing.T, tool, key string) []map[string]any {
 	return acctest.Rows(t, suite.Call(t, tool, nil)[key], key)
 }
 
-// deleted deletes with a tool that asks first: without confirm nothing goes
-// and the answer names it with what goes with it, and with confirm it is gone.
+// deleted deletes with a tool that asks first: without confirm nothing goes and the answer names it with what goes with it, and with confirm it is
+// gone.
 func deleted(t *testing.T, tool string, args map[string]any, want string, still func() bool) {
 	t.Helper()
 
@@ -64,8 +63,8 @@ func deleted(t *testing.T, tool string, args map[string]any, want string, still 
 }
 
 // lookedAt are the settings of text the tools show, each read against what its kind keeps there and found to be no credential: an address, a folder,
-// a name, who a thing signs in as. One Radarr adds later is in none of the tools' rules for a credential and not here either, so the test below
-// fails on it until someone has looked.
+// a name, who a thing signs in as. One Radarr adds later is in none of the tools' rules for a credential and not here either, so the test below fails
+// on it until someone has looked.
 var lookedAt = []string{"accountId", "additionalParameters", "apiPath", "apiUrl", "aPIUser", "appId", "arguments", "author", "authorizeNotification", "authUser", "authUsername", "avatar", "baseUrl", "bcc", "category", "cc", "certification", "channel", "channelTags", "chatId", "clickUrl", "companyId", "completedDirectory", "destination", "destinationDirectory", "deviceIds", "deviceNames", "devices", "directory", "displayTime", "downloadDirectory", "event", "expire", "expires", "filterCriteria.certification", "filterCriteria.excludeCompanyIds", "filterCriteria.excludeGenreIds", "filterCriteria.includeCompanyIds", "filterCriteria.includeGenreIds", "filterCriteria.minVoteAverage", "filterCriteria.minVotes", "from", "genres", "host", "icon", "iconColor", "keywordId", "limit", "link", "listId", "listname", "magnetFileExtension", "mapFrom", "mapTo", "mention", "minimumSeeders", "movieCategory", "movieDirectory", "movieImportedCategory", "notificationName", "nzbFolder", "path", "personId", "port", "postImportTags", "rating", "receiverId", "recipients", "retry", "rpcPath", "senderDomain", "senderId", "server", "serverUrl", "signIn", "sound", "strmFolder", "tags", "to", "topicId", "topics", "torrentFolder", "traktAdditionalParameters", "ttl", "tvCategory", "tvDirectory", "url", "urlBase", "user", "userName", "username", "vibration", "watchFolder", "years"}
 
 // Every setting of every kind of indexer, download client, import list, notification and metadata consumer this Radarr has is a credential, which is
@@ -100,8 +99,7 @@ func TestEverySettingShownHasBeenLookedAt(t *testing.T) {
 	}
 }
 
-// provider_kinds says what there is to add and what each kind takes, for
-// every family that is added by kind.
+// provider_kinds says what there is to add and what each kind takes, for every family that is added by kind.
 func TestProviderKinds(t *testing.T) {
 	skipUnlessReady(t)
 
@@ -144,8 +142,7 @@ func TestProviderKinds(t *testing.T) {
 	}
 }
 
-// An indexer is added by kind with its settings by name, tested by Radarr as
-// it is saved, shown without its API key, changed and deleted.
+// An indexer is added by kind with its settings by name, tested by Radarr as it is saved, shown without its API key, changed and deleted.
 func TestIndexerLifecycle(t *testing.T) {
 	skipUnlessReady(t)
 	t.Cleanup(func() { _, _ = suite.Invoke("tag_delete", map[string]any{"tag": "second-indexer"}) })
@@ -154,7 +151,8 @@ func TestIndexerLifecycle(t *testing.T) {
 	})
 	listed := func() map[string]any { return named(rowsOf(t, "indexer_list", "indexers"), "name", "Second Indexer") }
 
-	// left alone, a new indexer is switched on, as in Radarr's own form; Radarr tests it before saving it, and an API key the indexer turns away fails that test
+	// left alone, a new indexer is switched on, as in Radarr's own form; Radarr tests it before saving it, and an API key the indexer turns away
+	// fails that test
 	wrong := map[string]any{"kind": "Newznab", "name": "Wrong Key", "settings": map[string]any{"baseUrl": indexer.URL(), "apiPath": "/api", "apiKey": suite.Secret("a-wrong-key-nobody-should-be-shown"), "categories": []any{2000, 2040}}}
 	t.Cleanup(func() { _, _ = suite.Invoke("indexer_delete", map[string]any{"name": "Wrong Key", "confirm": true}) })
 	if msg := suite.CallErr(t, "indexer_add", wrong); !strings.Contains(msg, "force=true") || named(rowsOf(t, "indexer_list", "indexers"), "name", "Wrong Key") != nil {
@@ -204,10 +202,8 @@ func TestIndexerLifecycle(t *testing.T) {
 	deleted(t, "indexer_delete", map[string]any{"name": "Second Indexer"}, "Second Indexer", func() bool { return listed() != nil })
 }
 
-// An indexer that answers an error is one Radarr reports with the address it
-// asked, the indexer's stored API key on the end. That reaches a caller in a
-// test that fails, which is a row, and in a change Radarr refuses, which is
-// an error: both say what went wrong, and neither shows the key.
+// An indexer that answers an error is one Radarr reports with the address it asked, the indexer's stored API key on the end. That reaches a caller in
+// a test that fails, which is a row, and in a change Radarr refuses, which is an error: both say what went wrong, and neither shows the key.
 func TestAFailingIndexerDoesNotGiveItsKeyAway(t *testing.T) {
 	skipUnlessReady(t)
 
@@ -278,8 +274,7 @@ func TestDownloadClientLifecycle(t *testing.T) {
 	deleted(t, "downloadclient_delete", map[string]any{"name": "Spare Blackhole"}, "Spare Blackhole", func() bool { return listed("Spare Blackhole") != nil })
 }
 
-// An import list pointed at this Radarr offers the library's own films, every
-// one of them held already; it is tested, changed and deleted.
+// An import list pointed at this Radarr offers the library's own films, every one of them held already; it is tested, changed and deleted.
 func TestImportListLifecycle(t *testing.T) {
 	skipUnlessReady(t)
 	t.Cleanup(func() { _, _ = suite.Invoke("importlist_delete", map[string]any{"name": "Itself", "confirm": true}) })
@@ -317,7 +312,8 @@ func TestImportListLifecycle(t *testing.T) {
 	if fresh := suite.Call(t, "importlist_movies", map[string]any{"new_only": true}); acctest.Num(t, fresh["total"], "total") != 0 {
 		t.Errorf("a list of this library offers %v films it does not hold", fresh["total"])
 	}
-	// what the list can be limited to is asked of the Radarr it reads: with the key the list holds, which no answer shows, and for a kind not added yet with the key given
+	// what the list can be limited to is asked of the Radarr it reads: with the key the list holds, which no answer shows, and for a kind not added
+	// yet with the key given
 	folders := acctest.Rows(t, suite.Call(t, "provider_options", map[string]any{"provider": "importlist", "name": "Itself", "setting": "rootFolderPaths"})["options"], "options")
 	if named(folders, "name", moviesRoot) == nil || named(folders, "name", messyRoot) == nil {
 		t.Errorf("the root folders the other Radarr offers = %v, want this one's two", folders)
@@ -345,10 +341,8 @@ func TestImportListLifecycle(t *testing.T) {
 	deleted(t, "importlist_delete", map[string]any{"name": "Itself"}, "Itself", func() bool { return listed() != nil })
 }
 
-// A notification that is sent for nothing is saved untested, where the same
-// one sent for what its kind can tell of is refused: its test says what is
-// wrong with where it points. It is changed with its password kept, switched
-// on by force, and deleted.
+// A notification that is sent for nothing is saved untested, where the same one sent for what its kind can tell of is refused: its test says what is
+// wrong with where it points. It is changed with its password kept, switched on by force, and deleted.
 func TestNotificationLifecycle(t *testing.T) {
 	skipUnlessReady(t)
 	t.Cleanup(func() { _, _ = suite.Invoke("notification_delete", map[string]any{"name": "Nowhere", "confirm": true}) })
@@ -388,7 +382,8 @@ func TestNotificationLifecycle(t *testing.T) {
 	if !acctest.BoolOf(acctest.Object(t, forced["options"], "options")["onHealthIssue"]) || !acctest.IsBool(acctest.Object(t, forced["options"], "options")["onGrab"], false) {
 		t.Errorf("the notification switched on untested = %v", forced)
 	}
-	// switched on, it is one of every notification tested. Radarr's test of them all fails whole on one it cannot reach, and this one still gets its answer
+	// switched on, it is one of every notification tested. Radarr's test of them all fails whole on one it cannot reach, and this one still gets its
+	// answer
 	if all := acctest.Rows(t, suite.Call(t, "notification_test", nil)["results"], "results"); len(all) != 1 || acctest.Str(all[0]["name"]) != "Nowhere" || !acctest.IsBool(all[0]["valid"], false) {
 		t.Errorf("a test of every notification = %v", all)
 	}
@@ -399,8 +394,7 @@ func TestNotificationLifecycle(t *testing.T) {
 	deleted(t, "notification_delete", map[string]any{"name": "Nowhere"}, "Nowhere", func() bool { return listed() != nil })
 }
 
-// The metadata consumers are a set Radarr comes with: each is listed, one is
-// set up and put back as it was, and tested.
+// The metadata consumers are a set Radarr comes with: each is listed, one is set up and put back as it was, and tested.
 func TestMetadataConsumers(t *testing.T) {
 	skipUnlessReady(t)
 
@@ -426,8 +420,7 @@ func TestMetadataConsumers(t *testing.T) {
 	}
 }
 
-// Each plain record Radarr is set up with is added by its values, read back,
-// changed and deleted: a delay profile, a release profile, an auto tagging
+// Each plain record Radarr is set up with is added by its values, read back, changed and deleted: a delay profile, a release profile, an auto tagging
 // rule, a remote path mapping, a saved filter and a custom format.
 func TestRecordLifecycles(t *testing.T) {
 	skipUnlessReady(t)
@@ -593,8 +586,7 @@ func TestRecordLifecycles(t *testing.T) {
 	})
 }
 
-// A quality profile is made as a copy of another with one quality fewer, and
-// deleted once no film is on it; one films are on is refused.
+// A quality profile is made as a copy of another with one quality fewer, and deleted once no film is on it; one films are on is refused.
 func TestQualityProfileAddAndDelete(t *testing.T) {
 	skipUnlessReady(t)
 	t.Cleanup(func() {
@@ -638,8 +630,7 @@ func TestQualityProfileAddAndDelete(t *testing.T) {
 	}
 }
 
-// Radarr's own settings are shown without its API key and changed by name;
-// one that decides how it is reached waits for confirm.
+// Radarr's own settings are shown without its API key and changed by name; one that decides how it is reached waits for confirm.
 func TestServerSettings(t *testing.T) {
 	skipUnlessReady(t)
 	section := func(name string) map[string]any {
@@ -692,7 +683,9 @@ func TestServerSettings(t *testing.T) {
 	if port := acctest.Num(t, section("host")["port"], "port"); port != 7878 {
 		t.Errorf("the port after a change that was not confirmed = %d", port)
 	}
-	// a host setting that does not decide how Radarr is reached is sent without confirm. This Radarr lets anyone on its own network in without signing in and names no host it answers to, and Radarr saves nothing in the section until one of the two is put right: the refusal is its own, with its reason
+	// a host setting that does not decide how Radarr is reached is sent without confirm. This Radarr lets anyone on its own network in without
+	// signing in and names no host it answers to, and Radarr saves nothing in the section until one of the two is put right: the refusal is its own,
+	// with its reason
 	keep := acctest.Num(t, section("host")["backupRetention"], "backupRetention")
 	if msg := suite.CallErr(t, "server_settings_edit", map[string]any{"section": "host", "settings": map[string]any{"backupRetention": keep + 1}}); !strings.Contains(msg, "Allowed Hosts is required") {
 		t.Errorf("a change to how many backups are kept = %q, want what Radarr said of its host settings", msg)
@@ -708,10 +701,8 @@ func TestServerSettings(t *testing.T) {
 	}
 }
 
-// Running Radarr: the updates on offer, a backup deleted, a command taken out
-// of the queue, and the folders it can reach. Putting a backup back, a
-// restart and a shutdown are asked for and not confirmed: confirmed, each
-// takes away the Radarr the rest of the suite is using.
+// Running Radarr: the updates on offer, a backup deleted, a command taken out of the queue, and the folders it can reach. Putting a backup back, a
+// restart and a shutdown are asked for and not confirmed: confirmed, each takes away the Radarr the rest of the suite is using.
 func TestRunningRadarr(t *testing.T) {
 	skipUnlessReady(t)
 
@@ -760,7 +751,8 @@ func TestRunningRadarr(t *testing.T) {
 	})
 
 	t.Run("a command is cancelled only while it waits", func(t *testing.T) {
-		// Radarr runs three commands at a time. With the indexer slow to answer, three searches keep it busy and a fourth waits its turn: the one that can be cancelled
+		// Radarr runs three commands at a time. With the indexer slow to answer, three searches keep it busy and a fourth waits its turn: the one
+		// that can be cancelled
 		indexer.SetDelay(3 * time.Second)
 		t.Cleanup(func() { indexer.SetDelay(0) })
 		films := []string{"Alien (1979)", "Aliens (1986)", "Blade Runner (1982)", "Arrival (2016)"}
@@ -838,8 +830,7 @@ func TestRunningRadarr(t *testing.T) {
 	})
 }
 
-// A release handed to Radarr from elsewhere is decided on as one of its own
-// searches would be: this one is for a film whose file already meets its
+// A release handed to Radarr from elsewhere is decided on as one of its own searches would be: this one is for a film whose file already meets its
 // cutoff, so it is turned down with why and nothing is sent anywhere.
 func TestReleasePush(t *testing.T) {
 	skipUnlessReady(t)
@@ -857,9 +848,8 @@ func TestReleasePush(t *testing.T) {
 	}
 }
 
-// A release Radarr is holding back is sent on its way: a delay profile made
-// with the tools holds a release the RSS sync finds for a film with its tag,
-// and queue_grab sends it to the download client now.
+// A release Radarr is holding back is sent on its way: a delay profile made with the tools holds a release the RSS sync finds for a film with its
+// tag, and queue_grab sends it to the download client now.
 func TestQueueGrab(t *testing.T) {
 	skipUnlessReady(t)
 
@@ -933,11 +923,9 @@ func TestQueueGrab(t *testing.T) {
 	}
 }
 
-// No answer carries a key. Every key the suite gave Radarr, and Radarr's own,
-// is looked for in what every tool that reads answers, after an indexer has
-// been made to fail so that Radarr has something to say with a key in it, and
-// with a notification whose address carries a token. It is the last test, so
-// what it leaves Radarr saying of a failing indexer is seen by no other.
+// No answer carries a key. Every key the suite gave Radarr, and Radarr's own, is looked for in what every tool that reads answers, after an indexer
+// has been made to fail so that Radarr has something to say with a key in it, and with a notification whose address carries a token. It is the last
+// test, so what it leaves Radarr saying of a failing indexer is seen by no other.
 func TestNoAnswerCarriesAKey(t *testing.T) {
 	skipUnlessReady(t)
 
@@ -970,7 +958,8 @@ func TestNoAnswerCarriesAKey(t *testing.T) {
 	hd := named(rowsOf(t, "qualityprofile_list", "profiles"), "name", profileHD)
 	keep("importlist_add", suite.Call(t, "importlist_add", map[string]any{"kind": "RadarrImport", "name": "Itself Again", "off": true, "settings": map[string]any{"baseUrl": "http://localhost:7878", "apiKey": testenv.Token()}, "options": map[string]any{"qualityProfileId": hd["id"], "rootFolderPath": moviesRoot}}))
 
-	// the indexer goes down, and Radarr runs into it every way it does: a test of it, a search through it, a read of its feed, and its own check of its health
+	// the indexer goes down, and Radarr runs into it every way it does: a test of it, a search through it, a read of its feed, and its own check of
+	// its health
 	leaky.SetFailure(newznab.Failure{Status: 500})
 	for tool, args := range map[string]map[string]any{"release_search": {"movie": "Alien (1979)"}, "task_run": {"task": "RssSync"}} {
 		if out, err := suite.Invoke(tool, args); err == nil {
@@ -981,13 +970,14 @@ func TestNoAnswerCarriesAKey(t *testing.T) {
 	}
 	keep("task_run", suite.Call(t, "task_run", map[string]any{"task": "CheckHealth"}))
 
-	// every tool that only reads, with what the ones that need naming something are given; one that still refuses is looked through as well, since what a tool refuses with is read too
+	// every tool that only reads, with what the ones that need naming something are given; one that still refuses is looked through as well, since
+	// what a tool refuses with is read too
 	given := map[string]map[string]any{
 		"movie_get": {"movie": "Alien (1979)"}, "release_search": {"movie": "Aliens (1986)"}, "server_logs": {"limit": 500}, "server_log_file": {"name": "radarr.txt", "tail": 500},
 		"provider_kinds": {"provider": "indexer", "kind": "Newznab"}, "provider_options": {"provider": "indexer", "name": "Leaky Indexer", "setting": "categories"},
 		"queue_list": {"include_unknown": true}, "history_list": {"limit": 500}, "filesystem_browse": {"path": "/config", "files": true},
 	}
-	reads := toolsFor(t, tools.Options{Toolsets: []string{"all"}, ReadOnly: true})
+	reads := toolsFor(t, tools.Options{Toolsets: []string{"all"}})
 	for _, tool := range reads {
 		out, err := suite.Invoke(tool, given[tool])
 		if err != nil {

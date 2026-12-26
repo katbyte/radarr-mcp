@@ -26,8 +26,7 @@ type movieAddIn struct {
 	Search              bool     `json:"search,omitempty"               jsonschema:"search the indexers for it straight away"`
 }
 
-// editFields are what movie_edit and movie_batch_edit change; every one left
-// out is left alone.
+// editFields are what movie_edit and movie_batch_edit change; every one left out is left alone.
 type editFields struct {
 	Monitored           *bool    `json:"monitored,omitempty"`
 	QualityProfile      string   `json:"quality_profile,omitempty"      jsonschema:"a quality profile's name or id"`
@@ -108,8 +107,7 @@ func registerMovieEditTools(r *registry) {
 			return nil, movieDetail{}, err
 		}
 
-		// the lookup result is what Radarr's own client posts back, with the
-		// choices made here filled in
+		// the lookup result is what Radarr's own client posts back, with the choices made here filled in
 		body := *found
 		body.Id = 0
 		body.QualityProfileId = profile.Id
@@ -129,10 +127,8 @@ func registerMovieEditTools(r *registry) {
 			return nil, movieDetail{}, err
 		}
 
-		// Radarr refreshes the new film and scans its folder in a command of
-		// its own; waiting for that one, rather than starting a scan beside
-		// it, is what makes the file (if the folder has one) part of the
-		// answer - two scans at once import the same file twice
+		// Radarr refreshes the new film and scans its folder in a command of its own; waiting for that one, rather than starting a scan beside it, is
+		// what makes the file (if the folder has one) part of the answer - two scans at once import the same file twice
 		if err := waitForNewMovie(ctx, client, added.Answer.Id); err != nil {
 			return nil, movieDetail{}, err
 		}
@@ -433,10 +429,8 @@ func addCandidate(ctx context.Context, c *radarr.Client, ref string) (*radarr.Mo
 	return nil, fmt.Errorf("%q names %d films; add one by tmdb:<id>: %s", ref, len(matches), strings.Join(names, ", "))
 }
 
-// pointAt gives a film a folder that is already on disk - the fix for one
-// renamed or moved behind Radarr's back - and rescans it, so Radarr picks the
-// files in it back up. Nothing is moved: Radarr moves a film's folder only
-// when its root folder changes.
+// pointAt gives a film a folder that is already on disk - the fix for one renamed or moved behind Radarr's back - and rescans it, so Radarr picks the
+// files in it back up. Nothing is moved: Radarr moves a film's folder only when its root folder changes.
 func pointAt(ctx context.Context, c *radarr.Client, m *radarr.MovieResource, folder string) (movieRow, error) {
 	path := strings.TrimRight(strings.TrimSpace(folder), "/")
 	if !strings.HasPrefix(path, "/") {
@@ -470,8 +464,7 @@ func pointAt(ctx context.Context, c *radarr.Client, m *radarr.MovieResource, fol
 	return rows[0], nil
 }
 
-// waitForNewMovie waits for the refresh Radarr starts when a film is added.
-// Should Radarr not have started one within a few seconds, a rescan of our
+// waitForNewMovie waits for the refresh Radarr starts when a film is added. Should Radarr not have started one within a few seconds, a rescan of our
 // own stands in.
 func waitForNewMovie(ctx context.Context, c *radarr.Client, id radarr.MovieID) error {
 	seen := false
@@ -511,8 +504,7 @@ func waitForNewMovie(ctx context.Context, c *radarr.Client, id radarr.MovieID) e
 	return errors.New("the new film is still being refreshed; movie_get will show its file when Radarr is done")
 }
 
-// bareYear is the year a person puts after a title without brackets:
-// "Heat 1995".
+// bareYear is the year a person puts after a title without brackets: "Heat 1995".
 var bareYear = regexp.MustCompile(`\s+(\d{4})$`)
 
 func minimumAvailability(s string) (radarr.MovieStatusType, error) {
@@ -557,11 +549,9 @@ func rowsFor(ctx context.Context, c *radarr.Client, ids []radarr.MovieID) ([]mov
 	return out, nil
 }
 
-// applyEdit makes movie_edit's and movie_batch_edit's change through
-// Radarr's movie editor, which changes only the fields it is sent: the
-// monitored flag, profile, availability and root folder in one call, then
-// each tag operation in one of its own. A move of root folder is a command
-// Radarr runs afterwards, and is waited for.
+// applyEdit makes movie_edit's and movie_batch_edit's change through Radarr's movie editor, which changes only the fields it is sent: the monitored
+// flag, profile, availability and root folder in one call, then each tag operation in one of its own. A move of root folder is a command Radarr runs
+// afterwards, and is waited for.
 func applyEdit(ctx context.Context, c *radarr.Client, ids []radarr.MovieID, e editFields) ([]movieRow, error) {
 	if e.empty() {
 		return nil, errors.New("nothing to change: give monitored, quality_profile, minimum_availability, root_folder, tags, add_tags or remove_tags")
@@ -629,9 +619,8 @@ func applyEdit(ctx context.Context, c *radarr.Client, ids []radarr.MovieID, e ed
 	return rowsFor(ctx, c, ids)
 }
 
-// waitForMove waits for the move the movie editor started to finish: Radarr
-// updates the films' paths at once and moves the folders in a command of its
-// own afterwards.
+// waitForMove waits for the move the movie editor started to finish: Radarr updates the films' paths at once and moves the folders in a command of
+// its own afterwards.
 func waitForMove(ctx context.Context, c *radarr.Client, since time.Time) error {
 	deadline := time.Now().Add(defaultWait)
 	for time.Now().Before(deadline) {
@@ -667,8 +656,8 @@ func waitForMove(ctx context.Context, c *radarr.Client, since time.Time) error {
 	return errors.New("the move is still running; task_list shows it")
 }
 
-// addMovie adds a film, trying again a few times when Radarr refuses it as a clash with itself. Adding a film starts a fetch of its whole
-// collection, and a film of that collection added while the fetch is saving its details is refused, though a moment later it goes in.
+// addMovie adds a film, trying again a few times when Radarr refuses it as a clash with itself. Adding a film starts a fetch of its whole collection,
+// and a film of that collection added while the fetch is saving its details is refused, though a moment later it goes in.
 func addMovie(ctx context.Context, c *radarr.Client, body *radarr.MovieResource) (radarr.PostMovieResponse, error) {
 	for attempt := 1; ; attempt++ {
 		added, err := c.PostMovie(ctx, *body)

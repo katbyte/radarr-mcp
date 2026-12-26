@@ -9,6 +9,7 @@ import (
 	"github.com/katbyte/go-kt/mcp/server"
 	"github.com/katbyte/radarr-mcp/tools"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/spf13/cobra"
 )
 
 const (
@@ -16,25 +17,21 @@ const (
 	testListen = ":8080"
 )
 
-// Serving itself is go-kt's, tested there. What is this tool's own is what it
-// hands over: the flags, and the names an operator and a client are told.
-func TestServeOptions(t *testing.T) {
-	t.Parallel()
+// serving is how this tool serves with the settings given: under its own name, with its own variables named in a refusal.
+func serving(o server.Options) server.Options {
+	f := configureFlags(&cobra.Command{Use: toolName})
+	o.Name, o.EnvPrefix = f.Serve.Name, f.Serve.EnvPrefix
 
-	f := &FlagData{Listen: testListen, AuthToken: testToken, AllowNoAuth: true}
-	if got, want := f.serveOptions(), (server.Options{Listen: testListen, AuthToken: testToken, AllowNoAuth: true, Name: binary, EnvPrefix: "RADARR"}); got != want {
-		t.Errorf("serveOptions = %+v, want %+v", got, want)
-	}
+	return o
 }
 
-// The health probe has to stay outside the auth check, or a container with a
-// token configured never becomes healthy; the MCP endpoint is behind it, and
-// a client sent away is told whose token it lacks.
+// The health probe has to stay outside the auth check, or a container with a token configured never becomes healthy; the MCP endpoint is behind it,
+// and a client sent away is told whose token it lacks.
 func TestServeRoutes(t *testing.T) {
 	t.Parallel()
 
-	srv := mcp.NewServer(&mcp.Implementation{Name: binary, Version: "test"}, nil)
-	routes := server.Handler(srv, (&FlagData{AuthToken: testToken}).serveOptions())
+	srv := mcp.NewServer(&mcp.Implementation{Name: toolName, Version: "test"}, nil)
+	routes := server.Handler(srv, serving(server.Options{AuthToken: testToken}))
 
 	rec := httptest.NewRecorder()
 	routes.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, server.HealthPath, http.NoBody))
@@ -47,13 +44,12 @@ func TestServeRoutes(t *testing.T) {
 	if rec.Code != http.StatusUnauthorized {
 		t.Errorf("%s without a token = %d, want 401", server.Path, rec.Code)
 	}
-	if got := rec.Header().Get("WWW-Authenticate"); !strings.Contains(got, "Bearer") || !strings.Contains(got, binary) {
+	if got := rec.Header().Get("WWW-Authenticate"); !strings.Contains(got, "Bearer") || !strings.Contains(got, toolName) {
 		t.Errorf("WWW-Authenticate = %q, want a Bearer challenge naming radarr-mcp", got)
 	}
 }
 
-// A client that connects is told what holds for every server in the family,
-// which is go-kt's to say, and then what holds between this one's tools.
+// A client that connects is told what holds for every server in the family, which is go-kt's to say, and then what holds between this one's tools.
 func TestServeInstructions(t *testing.T) {
 	t.Parallel()
 
@@ -68,21 +64,20 @@ func TestServeInstructions(t *testing.T) {
 	}
 }
 
-// --listen with no bearer token is an open port, so it is refused unless the
-// operator said so in as many words, and the refusal names this tool's own
+// --listen with no bearer token is an open port, so it is refused unless the operator said so in as many words, and the refusal names this tool's own
 // variables.
 func TestServeNeedsAnAuthToken(t *testing.T) {
 	t.Parallel()
 
-	if err := server.CheckAuth((&FlagData{Listen: testListen}).serveOptions()); err == nil {
+	if err := server.CheckAuth(serving(server.Options{Listen: testListen})); err == nil {
 		t.Error("no token and no --allow-no-auth was not refused")
 	} else if !strings.Contains(err.Error(), "RADARR_AUTH_TOKEN") || !strings.Contains(err.Error(), "RADARR_ALLOW_NO_AUTH") {
 		t.Errorf("the refusal does not say how to fix it: %v", err)
 	}
-	if err := server.CheckAuth((&FlagData{Listen: testListen, AllowNoAuth: true}).serveOptions()); err != nil {
+	if err := server.CheckAuth(serving(server.Options{Listen: testListen, AllowNoAuth: true})); err != nil {
 		t.Errorf("--allow-no-auth was refused: %v", err)
 	}
-	if err := server.CheckAuth((&FlagData{Listen: testListen, AuthToken: testToken}).serveOptions()); err != nil {
+	if err := server.CheckAuth(serving(server.Options{Listen: testListen, AuthToken: testToken})); err != nil {
 		t.Errorf("a token was refused: %v", err)
 	}
 }

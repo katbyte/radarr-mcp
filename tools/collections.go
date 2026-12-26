@@ -51,8 +51,7 @@ func collectionOf(c *radarr.CollectionResource, lk lookups, includeUnreleased bo
 	return row
 }
 
-// releaseOrder puts a collection's films in release order, the unannounced
-// ones (year 0) last.
+// releaseOrder puts a collection's films in release order, the unannounced ones (year 0) last.
 func releaseOrder(m radarr.CollectionMovieResource) int {
 	if m.Year == 0 {
 		return 9999

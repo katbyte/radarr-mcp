@@ -13,8 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// importRow is a file manual import could take in, and what stands in its
-// way.
+// importRow is a file manual import could take in, and what stands in its way.
 type importRow struct {
 	Path         string   `json:"path"`
 	RelativePath string   `json:"relative_path,omitempty"`
@@ -46,8 +45,7 @@ func importOf(f *radarr.ManualImportResource) importRow {
 	}
 	for _, rej := range f.Rejections {
 		row.Rejections = append(row.Rejections, rej.Reason)
-		// "Unknown Movie" is what a film chosen by hand answers; every other
-		// permanent rejection is Radarr refusing the file itself
+		// "Unknown Movie" is what a film chosen by hand answers; every other permanent rejection is Radarr refusing the file itself
 		if rej.Type == radarr.RejectionTypePermanent && rej.Reason != "Unknown Movie" {
 			row.Importable = false
 		}
@@ -107,8 +105,7 @@ func registerImportTools(r *registry) {
 			if err != nil {
 				return nil, importScanOut{}, err
 			}
-			// the folder alone: given the film's id as well, Radarr ignores
-			// the folder and the filter and answers the film's own files
+			// the folder alone: given the film's id as well, Radarr ignores the folder and the filter and answers the film's own files
 			opts.Folder = m.Path
 		case in.Folder == "" && in.DownloadID == "":
 			return nil, importScanOut{}, errors.New("name a folder, a download_id or a movie to scan")
@@ -117,9 +114,8 @@ func registerImportTools(r *registry) {
 		if err != nil {
 			return nil, importScanOut{}, err
 		}
-		// Radarr's filter of the files it has only works for a file whose
-		// name parses as its own film, so the ones the library tracks are
-		// taken out here: there is nothing to import in them
+		// Radarr's filter of the files it has only works for a file whose name parses as its own film, so the ones the library tracks are taken out
+		// here: there is nothing to import in them
 		library, err := allMovies(ctx, client)
 		if err != nil {
 			return nil, importScanOut{}, err
@@ -209,8 +205,7 @@ func registerImportTools(r *registry) {
 	})
 }
 
-// importFiles builds the ManualImport command's files, and the films they go
-// to, from what a tool was given: each file as Radarr's scan of its folder
+// importFiles builds the ManualImport command's files, and the films they go to, from what a tool was given: each file as Radarr's scan of its folder
 // reads it, the quality overridden when one was given.
 func importFiles(ctx context.Context, c *radarr.Client, in []importFile) (files []radarr.ManualImportCommandFiles, ids []radarr.MovieID, err error) {
 	library, err := allMovies(ctx, c)
@@ -252,8 +247,7 @@ func importFiles(ctx context.Context, c *radarr.Client, in []importFile) (files 
 	return files, ids, nil
 }
 
-// scanFolders is what Radarr makes of each file, from a scan of its folder:
-// the quality and languages an import carries unless overridden. Each
+// scanFolders is what Radarr makes of each file, from a scan of its folder: the quality and languages an import carries unless overridden. Each
 // folder is scanned once, however many of its files are named.
 func scanFolders(ctx context.Context, c *radarr.Client, in []importFile) (map[string]radarr.ManualImportResource, error) {
 	scanned := map[string]radarr.ManualImportResource{}
@@ -276,8 +270,7 @@ func scanFolders(ctx context.Context, c *radarr.Client, in []importFile) (map[st
 	return scanned, nil
 }
 
-// scanImport asks Radarr what it would make of the files in a folder or a
-// download.
+// scanImport asks Radarr what it would make of the files in a folder or a download.
 func scanImport(ctx context.Context, c *radarr.Client, opts radarr.GetManualImportOptions) ([]radarr.ManualImportResource, error) {
 	res, err := c.GetManualImport(ctx, opts)
 	if err != nil {
@@ -315,9 +308,8 @@ func unmappedPaths(ctx context.Context, c *radarr.Client, rootFolder string) ([]
 	return out, nil
 }
 
-// identifyFolder reads one folder: the files in it, and the films TMDB
-// offers for its name. Radarr's own lookup does the matching, so a scene
-// name, an accent or a year in the wrong place is its problem, not ours.
+// identifyFolder reads one folder: the files in it, and the films TMDB offers for its name. Radarr's own lookup does the matching, so a scene name,
+// an accent or a year in the wrong place is its problem, not ours.
 func identifyFolder(ctx context.Context, c *radarr.Client, folder string, have map[radarr.TmdbID]radarr.MovieID, candidates int) (identifyRow, error) {
 	folder = strings.TrimRight(strings.TrimSpace(folder), "/")
 	row := identifyRow{Folder: folder, Name: baseName(folder)}
@@ -333,8 +325,7 @@ func identifyFolder(ctx context.Context, c *radarr.Client, folder string, have m
 	}
 	found, err := lookupMovies(ctx, c, row.Name)
 	if err != nil || len(found) == 0 {
-		// the folder's name as it stands found nothing: try the title and
-		// year read out of it
+		// the folder's name as it stands found nothing: try the title and year read out of it
 		title, year, _ := parseFolder(row.Name)
 		term := title
 		if year != 0 {

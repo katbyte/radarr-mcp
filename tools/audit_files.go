@@ -1,8 +1,7 @@
 package tools
 
-// The audits of what is inside the files: Radarr probes every file it
-// imports, and these compare what the probe found with what the file is
-// supposed to be.
+// The audits of what is inside the files: Radarr probes every file it imports, and these compare what the probe found with what the file is supposed
+// to be.
 
 import (
 	"context"
@@ -17,8 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// resolutionClass is the class a width and height fall in: 2160, 1080, 720,
-// or 480 for everything standard definition. Width decides first, so a
+// resolutionClass is the class a width and height fall in: 2160, 1080, 720, or 480 for everything standard definition. Width decides first, so a
 // 1920x800 widescreen film is 1080p like a 1920x1080 one.
 func resolutionClass(width, height int) int {
 	switch {
@@ -75,12 +73,10 @@ func classLabel(c int) string {
 	return strconv.Itoa(c) + "p"
 }
 
-// legacyCodecs are the video codecs a film is worth replacing for, as
-// Radarr's probe names them.
+// legacyCodecs are the video codecs a film is worth replacing for, as Radarr's probe names them.
 var legacyCodecs = []string{"XviD", "DivX", "MPEG2", "MPEG-2", "MPEG4", "VC1", "VC-1", "WMV", "h263", "RealVideo"}
 
-// languageCodes maps a language as Radarr names it to the ISO 639-2 codes
-// files tag audio with (both the bibliographic and terminology codes where
+// languageCodes maps a language as Radarr names it to the ISO 639-2 codes files tag audio with (both the bibliographic and terminology codes where
 // they differ).
 var languageCodes = map[string][]string{
 	"arabic": {"ara"}, "bengali": {"ben"}, "bulgarian": {"bul"}, "catalan": {"cat"}, "chinese": {"chi", "zho", "cmn", "yue"},
@@ -95,8 +91,7 @@ var languageCodes = map[string][]string{
 	"ukrainian": {"ukr"}, "urdu": {"urd"}, "vietnamese": {"vie"},
 }
 
-// shortCodes are the two-letter codes a subtitle file beside a film is often named with ("Alien (1979).en.srt"), by the language as Radarr
-// names it.
+// shortCodes are the two-letter codes a subtitle file beside a film is often named with ("Alien (1979).en.srt"), by the language as Radarr names it.
 var shortCodes = map[string]string{
 	"arabic": "ar", "bengali": "bn", "bulgarian": "bg", "catalan": "ca", "chinese": "zh", "czech": "cs", "danish": "da", "dutch": "nl",
 	"english": "en", "estonian": "et", "finnish": "fi", "flemish": "nl", "french": "fr", "german": "de", "greek": "el", "hebrew": "he",
@@ -107,8 +102,7 @@ var shortCodes = map[string]string{
 	"turkish": "tr", "ukrainian": "uk", "urdu": "ur", "vietnamese": "vi",
 }
 
-// codesFor is the audio codes a language, named or already a code, is
-// tagged with.
+// codesFor is the audio codes a language, named or already a code, is tagged with.
 func codesFor(lang string) []string {
 	l := strings.ToLower(strings.TrimSpace(lang))
 	if codes, ok := languageCodes[l]; ok {
@@ -187,8 +181,7 @@ func registerFileAudits(r *registry) {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in qualityIn) (*mcp.CallToolResult, auditOut, error) {
 		out, err := sweep(ctx, newAuditEnv(client), in.auditIn, qualityCheck(in.MinResolution, in.MinBitrateKbps))
 		if err == nil {
-			// fewest lines first; a finding for its codec or bitrate alone,
-			// with no line count, after them
+			// fewest lines first; a finding for its codec or bitrate alone, with no line count, after them
 			slices.SortStableFunc(out.Findings, func(a, b auditFinding) int { return leadingLines(a.Detail) - leadingLines(b.Detail) })
 		}
 		return nil, out, err
@@ -217,8 +210,7 @@ func registerFileAudits(r *registry) {
 	})
 }
 
-// runtimeCheck flags a file running tolerance percent or more (and five
-// minutes or more) from its film's runtime.
+// runtimeCheck flags a file running tolerance percent or more (and five minutes or more) from its film's runtime.
 func runtimeCheck(tolerance int) filmCheck {
 	if tolerance <= 0 {
 		tolerance = 10
@@ -247,8 +239,7 @@ func runtimeCheck(tolerance int) filmCheck {
 	})
 }
 
-// resolutionCheck flags a file whose name or grade claims a resolution its
-// video does not have.
+// resolutionCheck flags a file whose name or grade claims a resolution its video does not have.
 var resolutionCheck = withFile(func(_ context.Context, _ *auditEnv, _ *radarr.MovieResource, f *radarr.MovieFileResource) (string, bool, error) {
 	if f.MediaInfo == nil {
 		return "", false, nil
@@ -304,8 +295,8 @@ func rangeClaim(name string) string {
 	return claim
 }
 
-// rangeCheck flags a file whose name claims a dynamic range its video does not have, and Dolby Vision with no HDR10 layer under it, which a
-// TV or player without Dolby Vision shows in the wrong colours.
+// rangeCheck flags a file whose name claims a dynamic range its video does not have, and Dolby Vision with no HDR10 layer under it, which a TV or
+// player without Dolby Vision shows in the wrong colours.
 var rangeCheck = withFile(func(_ context.Context, _ *auditEnv, _ *radarr.MovieResource, f *radarr.MovieFileResource) (string, bool, error) {
 	if f.MediaInfo == nil {
 		return "", false, nil
@@ -337,8 +328,8 @@ var rangeCheck = withFile(func(_ context.Context, _ *auditEnv, _ *radarr.MovieRe
 	return "", false, nil
 })
 
-// inLanguages reports whether a track's or a file's language tag is one of the languages: by its name, its three-letter codes or, for a
-// subtitle file's name, its two-letter one.
+// inLanguages reports whether a track's or a file's language tag is one of the languages: by its name, its three-letter codes or, for a subtitle
+// file's name, its two-letter one.
 func inLanguages(tag string, languages []string) bool {
 	tag = strings.ToLower(strings.TrimSpace(tag))
 	for _, l := range languages {
@@ -351,8 +342,8 @@ func inLanguages(tag string, languages []string) bool {
 	return false
 }
 
-// subtitleFileIn reports whether a subtitle file beside a film is in one of the languages, by the language its name carries before the
-// extension: "Alien (1979).en.srt", "Alien (1979).eng.forced.srt".
+// subtitleFileIn reports whether a subtitle file beside a film is in one of the languages, by the language its name carries before the extension:
+// "Alien (1979).en.srt", "Alien (1979).eng.forced.srt".
 func subtitleFileIn(name string, languages []string) bool {
 	parts := strings.Split(baseName(name), ".")
 	for _, p := range parts[1:max(len(parts)-1, 1)] {
@@ -364,8 +355,8 @@ func subtitleFileIn(name string, languages []string) bool {
 	return false
 }
 
-// subtitleCheck flags a film no one who speaks only the languages could follow: audio in none of them and no subtitles in them. With all,
-// every film without subtitles in them. With files, a subtitle file Radarr keeps beside the film counts too, asked for film by film.
+// subtitleCheck flags a film no one who speaks only the languages could follow: audio in none of them and no subtitles in them. With all, every film
+// without subtitles in them. With files, a subtitle file Radarr keeps beside the film counts too, asked for film by film.
 func subtitleCheck(languages []string, all, files bool) filmCheck {
 	want := strings.Join(languages, " or ")
 
@@ -430,8 +421,7 @@ func interfaceLanguage(ctx context.Context, c *radarr.Client) string {
 	return "English"
 }
 
-// qualityCheck flags a file below a resolution, in a legacy codec, or below
-// a bitrate. The detail starts with the resolution, so sorting by it puts
+// qualityCheck flags a file below a resolution, in a legacy codec, or below a bitrate. The detail starts with the resolution, so sorting by it puts
 // the worst first.
 func qualityCheck(minResolution, minKbps int) filmCheck {
 	if minResolution <= 0 {
@@ -452,9 +442,8 @@ func qualityCheck(minResolution, minKbps int) filmCheck {
 			reasons = append(reasons, "a legacy codec ("+mi.VideoCodec+")")
 		}
 		if minKbps > 0 {
-			// the probe's video bitrate when it recorded one, or the whole
-			// file's over its runtime, which is what a bloated or starved
-			// encode shows either way
+			// the probe's video bitrate when it recorded one, or the whole file's over its runtime, which is what a bloated or starved encode shows
+			// either way
 			kbps, measured := float64(mi.VideoBitrate)/1000, mi.VideoBitrate > 0
 			if minutes := runtimeMinutes(mi.RunTime); !measured && minutes > 0 {
 				kbps, measured = float64(f.Size)*8/1000/(minutes*60), true
@@ -471,8 +460,7 @@ func qualityCheck(minResolution, minKbps int) filmCheck {
 	})
 }
 
-// leadingLines reads the line count a quality finding starts with, a
-// number past any real one when it starts with something else.
+// leadingLines reads the line count a quality finding starts with, a number past any real one when it starts with something else.
 func leadingLines(detail string) int {
 	n, rest, found := strings.Cut(detail, " lines")
 	lines, err := strconv.Atoi(n)
@@ -483,8 +471,7 @@ func leadingLines(detail string) int {
 	return lines
 }
 
-// sizeCheck flags a file outside its quality's size limits, which Radarr
-// measures in MB per minute of the film's runtime.
+// sizeCheck flags a file outside its quality's size limits, which Radarr measures in MB per minute of the film's runtime.
 var sizeCheck = withFile(func(ctx context.Context, e *auditEnv, m *radarr.MovieResource, f *radarr.MovieFileResource) (string, bool, error) {
 	q := qualityName(f.Quality)
 	d, ok, err := e.definition(ctx, q)
@@ -514,15 +501,15 @@ func anyLanguage(tag string) bool {
 	return slices.Contains([]string{"und", "mul", "zxx"}, strings.ToLower(tag))
 }
 
-// languageCheck flags a file with no audio in any of the wanted languages,
-// by default the film's original language.
+// languageCheck flags a file with no audio in any of the wanted languages, by default the film's original language.
 func languageCheck(wanted []string) filmCheck {
 	return withFile(func(_ context.Context, _ *auditEnv, m *radarr.MovieResource, f *radarr.MovieFileResource) (string, bool, error) {
 		if f.MediaInfo == nil {
 			return "", false, nil
 		}
 		tracks := splitList(f.MediaInfo.AudioLanguages)
-		// a track with no language tag, or one tagged as unknown or as several, could be anything, so a file with one is never said to lack a language
+		// a track with no language tag, or one tagged as unknown or as several, could be anything, so a file with one is never said to lack a
+		// language
 		if len(tracks) == 0 || f.MediaInfo.AudioStreamCount > len(tracks) || slices.ContainsFunc(tracks, anyLanguage) {
 			return "", false, nil
 		}

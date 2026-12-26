@@ -19,33 +19,25 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Five of the things Radarr is set up with work the same way: an indexer, a
-// download client, an import list, a notification and a metadata consumer are
-// each one of a number of kinds Radarr knows (Newznab, qBittorrent, a TMDb
-// list, Discord, Kodi...), with a name, settings held as named fields,
-// switches of its own (enableRss, priority, onGrab...) and tags that limit it
-// to some films. So they are added, changed, tested and deleted by the same
-// code, each through its own calls of Radarr's API.
+// Five of the things Radarr is set up with work the same way: an indexer, a download client, an import list, a notification and a metadata consumer
+// are each one of a number of kinds Radarr knows (Newznab, qBittorrent, a TMDb list, Discord, Kodi...), with a name, settings held as named fields,
+// switches of its own (enableRss, priority, onGrab...) and tags that limit it to some films. So they are added, changed, tested and deleted by the
+// same code, each through its own calls of Radarr's API.
 
 // providerKind is one of the five, and the calls it is read and written by.
 type providerKind[T any] struct {
-	// family is the tools' prefix (indexer), noun what one is called and
-	// plural several
+	// family is the tools' prefix (indexer), noun what one is called and plural several
 	family, noun, plural string
-	// does says what one is for, kinds names a few of the kinds there are,
-	// and switches the switches it has, for the tools' own descriptions
+	// does says what one is for, kinds names a few of the kinds there are, and switches the switches it has, for the tools' own descriptions
 	does, kinds, switches string
 	// loses is what stops when one is deleted
 	loses string
-	// fixed is a set Radarr comes with, none of which can be added or
-	// deleted: the metadata consumers
+	// fixed is a set Radarr comes with, none of which can be added or deleted: the metadata consumers
 	fixed bool
-	// on are the switches that make one switched on: Radarr tests one that
-	// is on before it saves it, and tests only those when asked to test all
+	// on are the switches that make one switched on: Radarr tests one that is on before it saves it, and tests only those when asked to test all
 	on []string
-	// starts says how a new one's switches start when none is given, and
-	// begin sets them: as Radarr's own form does, which switches on what
-	// its API describes switched off
+	// starts says how a new one's switches start when none is given, and begin sets them: as Radarr's own form does, which switches on what its API
+	// describes switched off
 	starts string
 	begin  func(values map[string]any)
 
@@ -56,18 +48,15 @@ type providerKind[T any] struct {
 	remove  func(ctx context.Context, id int) error
 	test    func(ctx context.Context, v T) (*http.Response, error)
 	testAll func(ctx context.Context) ([]radarr.ProviderTestAllResult, error)
-	// action runs one of the steps the kind's setup form runs against the
-	// service it talks to, with the settings given
+	// action runs one of the steps the kind's setup form runs against the service it talks to, with the settings given
 	action func(ctx context.Context, name string, v T) (json.RawMessage, error)
 }
 
-// providerStructural are the values every provider carries that are not
-// switches of its own: what it is, what Radarr says about it, and the parts
-// the tools take by other names.
+// providerStructural are the values every provider carries that are not switches of its own: what it is, what Radarr says about it, and the parts the
+// tools take by other names.
 var providerStructural = []string{"id", "name", "fields", "implementation", "implementationName", "configContract", "infoLink", "message", "tags", "presets", "protocol", "listType", "listOrder", "minRefreshInterval"}
 
-// providerSwitches are the switches a provider of this type has: its single
-// values, less what is structural and what only says what its kind can do.
+// providerSwitches are the switches a provider of this type has: its single values, less what is structural and what only says what its kind can do.
 func providerSwitches[T any]() []string {
 	return slices.DeleteFunc(client.PlainNames[T](), func(n string) bool { return slices.Contains(providerStructural, n) || strings.HasPrefix(n, "supports") })
 }
@@ -119,7 +108,7 @@ func providerRowOf(values map[string]any, switches []string, lk lookups) (provid
 	if err != nil {
 		return providerRow{}, err
 	}
-	row := providerRow{ID: idOf(values), Name: outsideName(textOf(values, "name")), Kind: textOf(values, "implementation"), Options: map[string]any{}, Tags: lk.tagLabels(tagIDsOf(values))}
+	row := providerRow{ID: idOf(values), Name: textOf(values, "name"), Kind: textOf(values, "implementation"), Options: map[string]any{}, Tags: lk.tagLabels(tagIDsOf(values))}
 	for _, name := range switches {
 		if v, there := values[name]; there {
 			row.Options[name] = v
@@ -151,8 +140,7 @@ func (k *providerKind[T]) all(ctx context.Context) ([]map[string]any, error) {
 	return out, nil
 }
 
-// find picks one provider of the kind by name (any case) or id, and otherwise
-// answers an error naming the ones there are.
+// find picks one provider of the kind by name (any case) or id, and otherwise answers an error naming the ones there are.
 func (k *providerKind[T]) find(ctx context.Context, ref string) (map[string]any, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -176,8 +164,7 @@ func (k *providerKind[T]) find(ctx context.Context, ref string) (map[string]any,
 	return nil, fmt.Errorf("no %s %q (have: %s)", k.noun, ref, strings.Join(names, ", "))
 }
 
-// blank is a provider of a kind as Radarr describes it before anything is
-// filled in, and otherwise an error naming the kinds there are.
+// blank is a provider of a kind as Radarr describes it before anything is filled in, and otherwise an error naming the kinds there are.
 func (k *providerKind[T]) blank(ctx context.Context, kind string) (map[string]any, error) {
 	schemas, err := k.schema(ctx)
 	if err != nil {
@@ -206,8 +193,7 @@ func (k *providerKind[T]) blank(ctx context.Context, kind string) (map[string]an
 	return m, nil
 }
 
-// optionsIn names a setting whose choices come from the service a provider
-// talks to, and what to ask that service with.
+// optionsIn names a setting whose choices come from the service a provider talks to, and what to ask that service with.
 type optionsIn struct {
 	Provider string         `json:"provider"           jsonschema:"indexer, downloadclient, importlist, notification or metadata"`
 	Name     string         `json:"name,omitempty"     jsonschema:"one Radarr already has, by name or id: the service is asked with the settings and credentials it holds"`
@@ -230,8 +216,7 @@ type optionsOut struct {
 // optionsReader answers provider_options for one family of provider.
 type optionsReader = func(ctx context.Context, in optionsIn) (optionsOut, error)
 
-// options asks the service a provider talks to what one of its settings can
-// be set to: the step its setup form runs to fill a list of choices.
+// options asks the service a provider talks to what one of its settings can be set to: the step its setup form runs to fill a list of choices.
 func (k *providerKind[T]) options(ctx context.Context, in optionsIn) (optionsOut, error) {
 	var m map[string]any
 	var err error
@@ -288,14 +273,13 @@ func (k *providerKind[T]) options(ctx context.Context, in optionsIn) (optionsOut
 	}
 	out := optionsOut{Setting: f.Name, Options: make([]optionRow, 0, len(body.Options))}
 	for _, o := range body.Options {
-		out.Options = append(out.Options, optionRow{Value: o.Value, Name: outsideName(o.Name), Hint: outsideName(o.Hint)})
+		out.Options = append(out.Options, optionRow{Value: o.Value, Name: o.Name, Hint: o.Hint})
 	}
 
 	return out, nil
 }
 
-// setSwitches writes switches into a provider read as a map, by the names
-// Radarr's API gives them. A name the provider has no switch for is an error
+// setSwitches writes switches into a provider read as a map, by the names Radarr's API gives them. A name the provider has no switch for is an error
 // that lists the ones it has.
 func setSwitches(values map[string]any, switches []string, asked map[string]any, noun string) error {
 	for _, name := range sortedKeys(asked) {
@@ -309,19 +293,15 @@ func setSwitches(values map[string]any, switches []string, asked map[string]any,
 	return nil
 }
 
-// Radarr tests a provider that is switched on before it saves it, and one
-// that is switched off not at all. Its own force skips that test when
-// changing one, and when adding one only lets a test that warns through: one
-// that fails is refused either way. So a forced add is made switched off,
-// which is not tested, and then switched on with a forced change, as
-// prowlarr-mcp's is, and force means the same for both: save it untested.
+// Radarr tests a provider that is switched on before it saves it, and one that is switched off not at all. Its own force skips that test when
+// changing one, and when adding one only lets a test that warns through: one that fails is refused either way. So a forced add is made switched off,
+// which is not tested, and then switched on with a forced change, as prowlarr-mcp's is, and force means the same for both: save it untested.
 const (
 	addHint  = "put right what it says. If it is Radarr's test of it that failed, which it runs before saving one that is switched on, force=true saves it untested and off=true adds it switched off"
 	editHint = "put right what it says. If it is Radarr's test of it that failed, which it runs before saving a change to one that is switched on, force=true saves the change untested"
 )
 
-// saveError explains a provider Radarr would not save. It refuses one whose
-// settings do not hold up and one whose test fails in the same way, with
+// saveError explains a provider Radarr would not save. It refuses one whose settings do not hold up and one whose test fails in the same way, with
 // what is wrong, so the way round a failed test is offered for what it is.
 func saveError(hint string, err error) error {
 	if status := client.StatusCode(err); status == http.StatusBadRequest || status >= http.StatusInternalServerError {
@@ -331,8 +311,7 @@ func saveError(hint string, err error) error {
 	return err
 }
 
-// editTags is the tags an edit leaves a record with: the ones given in place
-// of what it had, or what it had with some added and some taken away.
+// editTags is the tags an edit leaves a record with: the ones given in place of what it had, or what it had with some added and some taken away.
 func editTags(have, set, add, remove []radarr.TagID, replace bool) []radarr.TagID {
 	out := slices.Clone(have)
 	if replace {
@@ -390,8 +369,7 @@ type providerTestOut struct {
 	Results []testResult `json:"results"`
 }
 
-// kindDoc is what provider_kinds answers for one of the five: the kinds
-// there are, or with one named what it takes.
+// kindDoc is what provider_kinds answers for one of the five: the kinds there are, or with one named what it takes.
 type kindDoc struct {
 	Kinds    []string   `json:"kinds,omitempty"    jsonschema:"the kinds there are, when none was named"`
 	Kind     string     `json:"kind,omitempty"`
@@ -436,9 +414,8 @@ func (k *providerKind[T]) isOn(values map[string]any) bool {
 	return slices.ContainsFunc(k.on, func(name string) bool { return isSet(values[name]) })
 }
 
-// testOne tests one provider read as a map, the way its Test button does. A
-// test that fails is the answer, not an error: Radarr refuses it with what is
-// wrong, a 400 from most kinds and a 500 from one that could not be reached.
+// testOne tests one provider read as a map, the way its Test button does. A test that fails is the answer, not an error: Radarr refuses it with what
+// is wrong, a 400 from most kinds and a 500 from one that could not be reached.
 func (k *providerKind[T]) testOne(ctx context.Context, m map[string]any) (radarr.ProviderTestAllResult, error) {
 	result := radarr.ProviderTestAllResult{Id: idOf(m), IsValid: true}
 	v, err := fromMap[T](m, "the "+k.noun)
@@ -459,9 +436,8 @@ func (k *providerKind[T]) testOne(ctx context.Context, m map[string]any) (radarr
 	return result, nil
 }
 
-// testEvery tests every provider that is switched on. Radarr does it in one
-// call, which fails whole when one of them cannot be reached at all: they are
-// then tested one at a time, so the others still get their answer.
+// testEvery tests every provider that is switched on. Radarr does it in one call, which fails whole when one of them cannot be reached at all: they
+// are then tested one at a time, so the others still get their answer.
 func (k *providerKind[T]) testEvery(ctx context.Context, all []map[string]any) ([]radarr.ProviderTestAllResult, error) {
 	results, err := k.testAll(ctx)
 	if err == nil || client.StatusCode(err) < http.StatusInternalServerError {
@@ -482,8 +458,7 @@ func (k *providerKind[T]) testEvery(ctx context.Context, all []map[string]any) (
 	return results, nil
 }
 
-// registerListAndTest queues the list and test tools of a kind that has none
-// written for it by hand.
+// registerListAndTest queues the list and test tools of a kind that has none written for it by hand.
 func registerListAndTest[T any](r *registry, k *providerKind[T]) {
 	c := r.client
 	switches := providerSwitches[T]()
@@ -547,8 +522,7 @@ func registerListAndTest[T any](r *registry, k *providerKind[T]) {
 	})
 }
 
-// registerProviderWrites queues the tools that add, change and delete a kind
-// of provider, and returns what provider_kinds answers for it.
+// registerProviderWrites queues the tools that add, change and delete a kind of provider, and returns what provider_kinds answers for it.
 func registerProviderWrites[T any](r *registry, k *providerKind[T]) kindDescriber {
 	c := r.client
 	switches := providerSwitches[T]()

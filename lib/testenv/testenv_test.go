@@ -9,10 +9,8 @@ import (
 	"github.com/katbyte/go-kt/test/replayproxy"
 )
 
-// The environment is read as .scripts/testenv.sh writes it, under this
-// application's own names: a data dir that is not set is "", not ./media, so
-// a suite with none skips rather than writing into the checkout, and the
-// data dir is part of being configured.
+// The environment is read as .scripts/testenv.sh writes it, under this application's own names: a data dir that is not set is "", not ./media, so a
+// suite with none skips rather than writing into the checkout, and the data dir is part of being configured.
 func TestEnvironment(t *testing.T) {
 	t.Setenv("RADARR_TEST_DATA", "")
 	if got := DataDir(); got != "" {
@@ -45,8 +43,7 @@ func TestEnvironment(t *testing.T) {
 	}
 }
 
-// How the container reaches this process, and the port the fake indexer is
-// on, are the test script's to say, with its own defaults when it has not.
+// How the container reaches this process, and the port the fake indexer is on, are the test script's to say, with its own defaults when it has not.
 func TestHostAndIndexerPort(t *testing.T) {
 	t.Setenv("RADARR_TEST_HOST", "")
 	t.Setenv("RADARR_TEST_INDEXER_PORT", "")
@@ -72,11 +69,9 @@ func TestHostAndIndexerPort(t *testing.T) {
 	}
 }
 
-// What a run does with the metadata service is read from the two variables
-// the suites and make record set.
+// What a run does with the metadata service is read from the two variables the suites and make record set.
 func TestMode(t *testing.T) {
-	// set here as well as in the loop, so that this is seen to be a test
-	// that cannot run beside others
+	// set here as well as in the loop, so that this is seen to be a test that cannot run beside others
 	t.Setenv("RADARR_TEST_RECORD", "")
 	for _, c := range []struct {
 		record, verify string
@@ -96,10 +91,8 @@ func TestMode(t *testing.T) {
 	}
 }
 
-// Radarr's questions of the host it calls home to are answered by the
-// stand-in the proxy is given for it: whether there is an update, with none,
-// in the shape Radarr reads, whatever the branch and whatever it says of
-// itself; the time; and nothing it was asked goes unanswered.
+// Radarr's questions of the host it calls home to are answered by the stand-in the proxy is given for it: whether there is an update, with none, in
+// the shape Radarr reads, whatever the branch and whatever it says of itself; the time; and nothing it was asked goes unanswered.
 func TestServices(t *testing.T) {
 	t.Parallel()
 

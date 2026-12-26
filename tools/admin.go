@@ -14,14 +14,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Running Radarr itself, beyond reading how it is: putting a backup back,
-// deleting one, restarting it, shutting it down, seeing what releases there
-// are to update to, cancelling a command, and looking at the folders it can
-// reach. A restore, a restart and a shutdown take Radarr away from whatever
+// Running Radarr itself, beyond reading how it is: putting a backup back, deleting one, restarting it, shutting it down, seeing what releases there
+// are to update to, cancelling a command, and looking at the folders it can reach. A restore, a restart and a shutdown take Radarr away from whatever
 // else is using it, so each changes nothing without confirm.
 
-// findBackup picks a backup by its name or id, and otherwise answers an error
-// naming the ones there are.
+// findBackup picks a backup by its name or id, and otherwise answers an error naming the ones there are.
 func findBackup(list []backupRow, ref string) (*backupRow, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -205,7 +202,7 @@ func registerAdminTools(r *registry) {
 		if err != nil {
 			// Radarr asks its update service on every read, and answers a 500 carrying the reason when it cannot reach it
 			if se, ok := errors.AsType[*client.StatusError](err); ok && se.StatusCode >= http.StatusInternalServerError {
-				out.Unavailable = "Radarr could not reach its update service: " + outsideProse(strings.Join(se.Messages, "; "))
+				out.Unavailable = "Radarr could not reach its update service: " + strings.Join(se.Messages, "; ")
 				return nil, out, nil
 			}
 			return nil, updatesOut{}, err
@@ -214,12 +211,8 @@ func registerAdminTools(r *registry) {
 		for _, u := range res.Answer {
 			row := updateRow{Version: u.Version, Released: shownTime(u.ReleaseDate), Installed: u.Installed, Latest: u.Latest, New: []string{}, Fixed: []string{}}
 			if u.Changes != nil {
-				for _, line := range u.Changes.New {
-					row.New = append(row.New, outsideProse(line))
-				}
-				for _, line := range u.Changes.Fixed {
-					row.Fixed = append(row.Fixed, outsideProse(line))
-				}
+				row.New = append(row.New, u.Changes.New...)
+				row.Fixed = append(row.Fixed, u.Changes.Fixed...)
 			}
 			if row.Latest && !row.Installed && u.Version != st.Answer.Version {
 				out.UpdateAvailable = true
@@ -308,13 +301,14 @@ func registerAdminTools(r *registry) {
 			return nil, browseOut{}, fmt.Errorf("reading %s: %w", in.Path, err)
 		}
 
-		// a name on disk is whatever someone called it: it is shown made safe, and the path beside it is left as it is, since that is what is handed back
+		// a name on disk is whatever someone called it: it is shown made safe, and the path beside it is left as it is, since that is what is handed
+		// back
 		rows := make([]browseRow, 0, len(folder.Directories)+len(folder.Files))
 		for _, d := range folder.Directories {
-			rows = append(rows, browseRow{Name: outsideName(d.Name), Path: d.Path, Type: d.Type, Size: int64(d.Size)})
+			rows = append(rows, browseRow{Name: d.Name, Path: d.Path, Type: d.Type, Size: int64(d.Size)})
 		}
 		for _, f := range folder.Files {
-			rows = append(rows, browseRow{Name: outsideName(f.Name), Path: f.Path, Type: f.Type, Size: int64(f.Size)})
+			rows = append(rows, browseRow{Name: f.Name, Path: f.Path, Type: f.Type, Size: int64(f.Size)})
 		}
 
 		out := browseOut{Path: in.Path, Parent: folder.Parent}

@@ -12,10 +12,8 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// server_info summarises the library the harness built: its counts are the
-// fixtures', and its health line agrees with server_health. It also says
-// which build of radarr-mcp answered, since a session keeps the binary it
-// started with.
+// server_info summarises the library the harness built: its counts are the fixtures', and its health line agrees with server_health. It also says
+// which build of radarr-mcp answered, since a session keeps the binary it started with.
 func TestServerInfo(t *testing.T) {
 	out := suite.Call(t, "server_info", nil)
 	if acctest.Str(out["app"]) != "Radarr" || acctest.Str(out["version"]) == "" || acctest.Str(out["instance_name"]) != "radarr-mcp-test" || !acctest.BoolOf(out["docker"]) {
@@ -75,10 +73,8 @@ func TestServerInfo(t *testing.T) {
 	}
 }
 
-// server_health lists the failing checks, errors first. With the harness's
-// indexer and download client in place, none of the checks that say Radarr
-// cannot grab anything is failing - which is also the proof that the
-// suite's download plumbing is wired up.
+// server_health lists the failing checks, errors first. With the harness's indexer and download client in place, none of the checks that say Radarr
+// cannot grab anything is failing - which is also the proof that the suite's download plumbing is wired up.
 func TestServerHealth(t *testing.T) {
 	checks := acctest.Rows(t, suite.Call(t, "server_health", nil)["checks"], "checks")
 	rank := map[string]int{"error": 3, "warning": 2, "notice": 1}
@@ -102,8 +98,7 @@ func TestServerHealth(t *testing.T) {
 	}
 }
 
-// server_disk_space reports the disks Radarr sees, with a percentage that is
-// what the free and total spaces say.
+// server_disk_space reports the disks Radarr sees, with a percentage that is what the free and total spaces say.
 func TestServerDiskSpace(t *testing.T) {
 	disks := acctest.Rows(t, suite.Call(t, "server_disk_space", nil)["disks"], "disks")
 	if len(disks) == 0 {
@@ -122,8 +117,7 @@ func TestServerDiskSpace(t *testing.T) {
 	}
 }
 
-// server_logs filters by level, a level and everything worse, newest first,
-// and pages.
+// server_logs filters by level, a level and everything worse, newest first, and pages.
 func TestServerLogs(t *testing.T) {
 	totals := map[string]int{}
 	severity := map[string]int{"trace": 0, "debug": 1, "info": 2, "warn": 3, "error": 4, "fatal": 5}
@@ -145,13 +139,14 @@ func TestServerLogs(t *testing.T) {
 			if i > 0 && acctest.Str(e["time"]) > acctest.Str(entries[i-1]["time"]) {
 				t.Errorf("%s entries are not newest first", level)
 			}
-			if lines := strings.Count(acctest.Str(e["exception"]), "\n"); lines > 5 {
-				t.Errorf("an exception of %d lines was not cut to its first five", lines+1)
+			if e["exception"] != nil {
+				if lines := acctest.Strs(t, e["exception"], "exception"); len(lines) > 6 {
+					t.Errorf("an exception of %d lines was not cut to its first five", len(lines))
+				}
 			}
 		}
 	}
-	// Radarr keeps info and worse in its database, so a harder level is a
-	// subset of a softer one; the setup alone logged hundreds of lines
+	// Radarr keeps info and worse in its database, so a harder level is a subset of a softer one; the setup alone logged hundreds of lines
 	if totals["info"] < totals["warn"] || totals["warn"] < totals["error"] || totals["info"] < 20 {
 		t.Errorf("totals by level = %v", totals)
 	}
@@ -167,8 +162,7 @@ func TestServerLogs(t *testing.T) {
 	}
 }
 
-// server_log_file lists Radarr's log files and reads the end of one; a name
-// it does not have is an error listing the ones it does.
+// server_log_file lists Radarr's log files and reads the end of one; a name it does not have is an error listing the ones it does.
 func TestServerLogFile(t *testing.T) {
 	files := acctest.Rows(t, suite.Call(t, "server_log_file", nil)["files"], "files")
 	names := make([]string, 0, len(files))
@@ -203,8 +197,7 @@ func TestServerLogFile(t *testing.T) {
 	}
 }
 
-// server_backup_create takes a backup and answers with it; server_backups
-// then lists it first. The backup is deleted afterwards, so the container is
+// server_backup_create takes a backup and answers with it; server_backups then lists it first. The backup is deleted afterwards, so the container is
 // left as it was.
 func TestServerBackups(t *testing.T) {
 	before := acctest.Rows(t, suite.Call(t, "server_backups", nil)["backups"], "backups")
@@ -236,8 +229,7 @@ func TestServerBackups(t *testing.T) {
 	}
 }
 
-// task_list shows Radarr's scheduled tasks by name, with the name task_run
-// takes, and the recent commands newest first.
+// task_list shows Radarr's scheduled tasks by name, with the name task_run takes, and the recent commands newest first.
 func TestTaskList(t *testing.T) {
 	out := suite.Call(t, "task_list", nil)
 	tasks := acctest.Rows(t, out["tasks"], "tasks")
@@ -277,8 +269,7 @@ func TestTaskList(t *testing.T) {
 	}
 }
 
-// task_run starts a task by the name task_list shows or Radarr's own, waits
-// for it by default, and returns at once when told not to; restart and the
+// task_run starts a task by the name task_list shows or Radarr's own, waits for it by default, and returns at once when told not to; restart and the
 // like are not on offer.
 func TestTaskRun(t *testing.T) {
 	started := time.Now().UTC().Add(-time.Second)
@@ -317,8 +308,7 @@ func TestTaskRun(t *testing.T) {
 		}
 	}
 
-	// wait -1 returns before the task can have finished waiting; the task
-	// still runs to the end
+	// wait -1 returns before the task can have finished waiting; the task still runs to the end
 	out = suite.Call(t, "task_run", map[string]any{"task": "refreshmonitoreddownloads", "wait": -1})
 	cmd = acctest.Object(t, out["command"], "command")
 	if acctest.Str(out["task"]) != "RefreshMonitoredDownloads" || acctest.Str(cmd["status"]) == "" {

@@ -40,49 +40,53 @@ func register(t *testing.T, opts Options) []string {
 func TestRegisterAllKinds(t *testing.T) {
 	t.Parallel()
 
-	all := register(t, Options{EnableDelete: true})
-	dflt := register(t, Options{})
-	ro := register(t, Options{ReadOnly: true})
+	all := register(t, Options{EnableWrite: true, EnableDelete: true})
+	writes := register(t, Options{EnableWrite: true})
+	reads := register(t, Options{})
 
-	if len(all) <= len(dflt) || len(dflt) <= len(ro) || len(ro) == 0 {
-		t.Fatalf("counts all=%d default=%d read-only=%d", len(all), len(dflt), len(ro))
+	if len(all) <= len(writes) || len(writes) <= len(reads) || len(reads) == 0 {
+		t.Fatalf("counts all=%d writes=%d reads=%d", len(all), len(writes), len(reads))
 	}
 	for _, name := range []string{"movie_delete", "moviefile_delete"} {
-		if slices.Contains(dflt, name) {
+		if slices.Contains(writes, name) {
 			t.Errorf("%s registered without --enable-delete", name)
 		}
 		if !slices.Contains(all, name) {
 			t.Errorf("%s missing with --enable-delete", name)
 		}
 	}
-	for _, name := range ro {
+	for _, name := range reads {
 		for _, suffix := range []string{"_add", "_edit", "_delete", "_create", "_rename", "_remove", "_refresh", "_rescan", "_run", "_grab", "_download", "_apply", "_mark_failed"} {
 			if strings.HasSuffix(name, suffix) && name != "audit_naming" {
-				t.Errorf("%s registered under --read-only", name)
+				t.Errorf("%s registered without --enable-write", name)
 			}
 		}
 	}
 	for _, name := range EssentialTools {
-		if !slices.Contains(dflt, name) {
+		if !slices.Contains(writes, name) {
 			t.Errorf("essential tool %s does not exist", name)
 		}
 	}
-	if !slices.IsSorted(dflt) {
+	if !slices.IsSorted(writes) {
 		t.Error("registered names not sorted")
+	}
+
+	if _, err := RegisterAll(testServer(), newTestClient(t), Options{EnableDelete: true}); err == nil || !strings.Contains(err.Error(), "--enable-delete needs --enable-write") {
+		t.Errorf("deletes without writes = %v, want them refused", err)
 	}
 }
 
 func TestRegisterAllFilters(t *testing.T) {
 	t.Parallel()
 
-	got := register(t, Options{Allow: []string{"essential"}})
+	got := register(t, Options{EnableWrite: true, Allow: []string{"essential"}})
 	want := slices.Clone(EssentialTools)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
 		t.Errorf("essential = %v", got)
 	}
 
-	got = register(t, Options{Allow: []string{"movie_*,tag_list"}, Deny: []string{"*_rescan"}})
+	got = register(t, Options{EnableWrite: true, Allow: []string{"movie_*,tag_list"}, Deny: []string{"*_rescan"}})
 	for _, name := range got {
 		if !strings.HasPrefix(name, "movie_") && name != "tag_list" {
 			t.Errorf("unexpected %s", name)
@@ -101,7 +105,7 @@ func TestRegisterAllFilters(t *testing.T) {
 	}
 
 	// the documented way to turn every deleting tool off has to reach both
-	got = register(t, Options{EnableDelete: true, Deny: []string{"*_delete"}})
+	got = register(t, Options{EnableWrite: true, EnableDelete: true, Deny: []string{"*_delete"}})
 	for _, name := range []string{"movie_delete", "moviefile_delete", "tag_delete", "rootfolder_delete"} {
 		if slices.Contains(got, name) {
 			t.Errorf("%s registered with *_delete denied", name)
@@ -125,10 +129,8 @@ func TestSchemasBuild(t *testing.T) {
 	}
 }
 
-// Beside toolsets an allow list adds the tools it names to them, these sets
-// and these tools as well, whatever set holds them; on its own it is only
-// the tools it names, with no core put beside it. It gets nothing past the
-// read-only switch or the delete gate, and a set is narrowed with a deny
+// Beside toolsets an allow list adds the tools it names to them, these sets and these tools as well, whatever set holds them; on its own it is only
+// the tools it names, with no core put beside it. It gets nothing past the read-only switch or the delete gate, and a set is narrowed with a deny
 // list.
 func TestAnAllowListBesideToolsets(t *testing.T) {
 	t.Parallel()
@@ -147,27 +149,27 @@ func TestAnAllowListBesideToolsets(t *testing.T) {
 	core := register(t, Options{Toolsets: []string{"core"}})
 
 	// core and the essential five, two of which no part of core is
-	if got, want := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"essential"}}), with(core, EssentialTools...); !slices.Equal(got, want) || !slices.Contains(got, "movie_add") || !slices.Contains(got, "queue_list") {
+	if got, want := register(t, Options{EnableWrite: true, Toolsets: []string{"core"}, Allow: []string{"essential"}}), with(core, EssentialTools...); !slices.Equal(got, want) || !slices.Contains(got, "movie_add") || !slices.Contains(got, "queue_list") {
 		t.Errorf("essential beside core = %v, want %v", got, want)
 	}
 	// a pattern adds every tool it names, and nothing else comes with them
-	if got, want := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"tag_*"}}), with(core, "tag_create", "tag_delete", "tag_list", "tag_rename"); !slices.Equal(got, want) {
+	if got, want := register(t, Options{EnableWrite: true, Toolsets: []string{"core"}, Allow: []string{"tag_*"}}), with(core, "tag_create", "tag_delete", "tag_list", "tag_rename"); !slices.Equal(got, want) {
 		t.Errorf("tag_* beside core = %v, want %v", got, want)
 	}
 	// a tool of another set's, by name
-	if got, want := register(t, Options{Toolsets: []string{"acquire"}, Allow: []string{"task_list"}}), with(register(t, Options{Toolsets: []string{"acquire"}}), "task_list"); !slices.Equal(got, want) {
+	if got, want := register(t, Options{EnableWrite: true, Toolsets: []string{"acquire"}, Allow: []string{"task_list"}}), with(register(t, Options{EnableWrite: true, Toolsets: []string{"acquire"}}), "task_list"); !slices.Equal(got, want) {
 		t.Errorf("task_list beside acquire = %v, want %v", got, want)
 	}
 
-	// naming a tool does not get it past the delete gate or the read-only switch
-	if got := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"movie_delete"}}); !slices.Equal(got, core) {
+	// naming a tool does not get it past the delete gate or the write switch
+	if got := register(t, Options{EnableWrite: true, Toolsets: []string{"core"}, Allow: []string{"movie_delete"}}); !slices.Equal(got, core) {
 		t.Errorf("movie_delete beside core, deletes not enabled = %v, want core alone", got)
 	}
-	if got := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"movie_delete"}, EnableDelete: true}); !slices.Equal(got, with(core, "movie_delete")) {
+	if got := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"movie_delete"}, EnableWrite: true, EnableDelete: true}); !slices.Equal(got, with(core, "movie_delete")) {
 		t.Errorf("movie_delete beside core, deletes enabled = %v", got)
 	}
-	if got := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"movie_rescan"}, ReadOnly: true}); !slices.Equal(got, core) {
-		t.Errorf("movie_rescan beside core, read only = %v, want core alone", got)
+	if got := register(t, Options{Toolsets: []string{"core"}, Allow: []string{"movie_rescan"}}); !slices.Equal(got, core) {
+		t.Errorf("movie_rescan beside core, writes not enabled = %v, want core alone", got)
 	}
 
 	// on its own an allow list is the whole of what loads
@@ -175,18 +177,17 @@ func TestAnAllowListBesideToolsets(t *testing.T) {
 		t.Errorf("task_list alone = %v", got)
 	}
 	// and a set is narrowed by denying, which takes from whatever asked
-	narrowed := register(t, Options{Toolsets: []string{"acquire"}, Allow: []string{"task_list"}, Deny: []string{"exclusion_*", "task_*"}})
+	narrowed := register(t, Options{EnableWrite: true, Toolsets: []string{"acquire"}, Allow: []string{"task_list"}, Deny: []string{"exclusion_*", "task_*"}})
 	if slices.ContainsFunc(narrowed, func(n string) bool { return strings.HasPrefix(n, "exclusion_") || strings.HasPrefix(n, "task_") }) || !slices.Contains(narrowed, "release_search") {
 		t.Errorf("acquire and task_list, exclusion_* and task_* denied = %v", narrowed)
 	}
 }
 
-// Every tool belongs to exactly one toolset, every toolset names only real
-// tools, and core comes along with whatever else is asked for.
+// Every tool belongs to exactly one toolset, every toolset names only real tools, and core comes along with whatever else is asked for.
 func TestToolsetsPartition(t *testing.T) {
 	t.Parallel()
 
-	all := register(t, Options{EnableDelete: true})
+	all := register(t, Options{EnableWrite: true, EnableDelete: true})
 	seen := map[string]string{}
 	for set, members := range Toolsets {
 		for _, m := range members {
@@ -205,7 +206,7 @@ func TestToolsetsPartition(t *testing.T) {
 		}
 	}
 
-	got := register(t, Options{Toolsets: []string{"organise"}})
+	got := register(t, Options{EnableWrite: true, Toolsets: []string{"organise"}})
 	for _, core := range Toolsets["core"] {
 		if !slices.Contains(got, core) {
 			t.Errorf("core tool %s missing when only organise was asked for", core)
@@ -218,7 +219,7 @@ func TestToolsetsPartition(t *testing.T) {
 	}
 
 	// a resource family is every tool with that prefix, plus core
-	got = register(t, Options{Toolsets: []string{"tag"}})
+	got = register(t, Options{EnableWrite: true, Toolsets: []string{"tag"}})
 	for _, name := range got {
 		if !strings.HasPrefix(name, "tag_") && seen[name] != "core" {
 			t.Errorf("%s registered for the tag family", name)
@@ -229,8 +230,8 @@ func TestToolsetsPartition(t *testing.T) {
 	}
 
 	// all is everything the kind gates allow
-	if got = register(t, Options{Toolsets: []string{"all"}}); len(got) != len(register(t, Options{})) {
-		t.Errorf("all registered %d tools, want %d", len(got), len(register(t, Options{})))
+	if got = register(t, Options{EnableWrite: true, Toolsets: []string{"all"}}); len(got) != len(register(t, Options{EnableWrite: true})) {
+		t.Errorf("all registered %d tools, want %d", len(got), len(register(t, Options{EnableWrite: true})))
 	}
 
 	if _, err := RegisterAll(testServer(), newTestClient(t), Options{Toolsets: []string{"nope"}}); err == nil {
@@ -240,9 +241,8 @@ func TestToolsetsPartition(t *testing.T) {
 	}
 }
 
-// The default set is read-only and small: a client that just points
-// radarr-mcp at a server spends its context on finding films, not on tools
-// it will not call.
+// The default set is read-only and small: a client that just points radarr-mcp at a server spends its context on finding films, not on tools it will
+// not call.
 func TestCoreIsReadOnly(t *testing.T) {
 	t.Parallel()
 
@@ -260,21 +260,19 @@ func TestCoreIsReadOnly(t *testing.T) {
 	}
 }
 
-// A session reads the tools it loaded and follows where they point, so a tool
-// names only tools that load with it: its own set's, or core's, which comes
-// with every set. A core tool loads on its own by default, so it names only
-// core tools.
+// A session reads the tools it loaded and follows where they point, so a tool names only tools that load with it: its own set's, or core's, which
+// comes with every set. A core tool loads on its own by default, so it names only core tools.
 func TestToolsetsNameOnlyWhatTheyLoad(t *testing.T) {
 	t.Parallel()
 
-	all := register(t, Options{EnableDelete: true})
+	all := register(t, Options{EnableWrite: true, EnableDelete: true})
 	set := map[string]string{}
 	for name, members := range Toolsets {
 		for _, m := range members {
 			set[m] = name
 		}
 	}
-	res, err := session(t, newFakeRadarr(t), Options{EnableDelete: true}).ListTools(t.Context(), nil)
+	res, err := session(t, newFakeRadarr(t), Options{EnableWrite: true, EnableDelete: true}).ListTools(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,21 +294,18 @@ func TestToolsetsNameOnlyWhatTheyLoad(t *testing.T) {
 	}
 }
 
-// Every tool tells a client what it changes, without the client reading the
-// text: a read tool says it changes nothing, every write tool says whether
-// it can take away what was there and whether a repeat changes more, from
-// its own entry rather than its kind, and every delete is destructive. The
-// ones that can remove or overwrite, and would read as harmless marked like
-// the rest, are named.
+// Every tool tells a client what it changes, without the client reading the text: a read tool says it changes nothing, every write tool says whether
+// it can take away what was there and whether a repeat changes more, from its own entry rather than its kind, and every delete is destructive. The
+// ones that can remove or overwrite, and would read as harmless marked like the rest, are named.
 func TestEveryWriteToolIsHinted(t *testing.T) {
 	t.Parallel()
 
-	listed, err := session(t, newFakeRadarr(t), Options{EnableDelete: true}).ListTools(t.Context(), nil)
+	listed, err := session(t, newFakeRadarr(t), Options{EnableWrite: true, EnableDelete: true}).ListTools(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	kinds := map[string]string{}
-	described, err := Describe(Options{Toolsets: []string{"all"}, EnableDelete: true})
+	described, err := Describe(Options{Toolsets: []string{"all"}, EnableWrite: true, EnableDelete: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -367,12 +362,11 @@ func TestEveryWriteToolIsHinted(t *testing.T) {
 	}
 }
 
-// Describe reports the same selection RegisterAll makes, with its kinds and
-// sets, and needs no server.
+// Describe reports the same selection RegisterAll makes, with its kinds and sets, and needs no server.
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
-	list, err := Describe(Options{Toolsets: []string{"curation"}, EnableDelete: true})
+	list, err := Describe(Options{Toolsets: []string{"curation"}, EnableWrite: true, EnableDelete: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +382,7 @@ func TestDescribe(t *testing.T) {
 			t.Errorf("%s has no description", ti.Name)
 		}
 	}
-	want := register(t, Options{Toolsets: []string{"curation"}, EnableDelete: true})
+	want := register(t, Options{Toolsets: []string{"curation"}, EnableWrite: true, EnableDelete: true})
 	if !slices.Equal(names, want) {
 		t.Errorf("Describe = %v\nRegisterAll = %v", names, want)
 	}
@@ -407,8 +401,7 @@ func TestDescribe(t *testing.T) {
 	}
 }
 
-// A handler that panics answers its call with an error naming the tool and
-// logs the stack, rather than ending the session: the next call is served.
+// A handler that panics answers its call with an error naming the tool and logs the stack, rather than ending the session: the next call is served.
 func TestAPanicInAToolIsAnErrorNotACrash(t *testing.T) {
 	t.Parallel()
 
@@ -421,6 +414,9 @@ func TestAPanicInAToolIsAnErrorNotACrash(t *testing.T) {
 		defer mu.Unlock()
 		_, _ = fmt.Fprintf(&logged, format, args...)
 	}}
+	// the server's own tools too, as the registry's say over their questions names them
+	queueTools(r)
+
 	type none struct{}
 	add(r, writeTool, &mcp.Tool{Name: "zzyzx_panic"}, func(context.Context, *mcp.CallToolRequest, none) (*mcp.CallToolResult, none, error) {
 		var found map[int]*radarr.MovieResource
@@ -546,8 +542,11 @@ func TestSmallParsers(t *testing.T) {
 	if got := truncate("one two three four", 9); got != "one two..." {
 		t.Errorf("truncate = %q", got)
 	}
-	if got := firstLines("a\nb\nc", 2); got != "a\nb\n..." {
+	if got := firstLines("a\nb\nc", 2); !slices.Equal(got, []string{"a", "b", "..."}) {
 		t.Errorf("firstLines = %q", got)
+	}
+	if got := firstLines(" \n", 2); got != nil {
+		t.Errorf("firstLines of nothing = %q", got)
 	}
 	if got := lastLines("a\nb\nc\n", 2); !slices.Equal(got, []string{"b", "c"}) {
 		t.Errorf("lastLines = %q", got)
@@ -574,8 +573,7 @@ func TestSmallParsers(t *testing.T) {
 	}
 }
 
-// profile builds a quality profile the way Radarr answers one: items worst
-// first, a group among them, the cutoff by quality or group id.
+// profile builds a quality profile the way Radarr answers one: items worst first, a group among them, the cutoff by quality or group id.
 func profile() *radarr.QualityProfileResource {
 	q := func(id int, name string, allowed bool) radarr.QualityProfileQualityItemResource {
 		return radarr.QualityProfileQualityItemResource{Allowed: new(allowed), Quality: &radarr.Quality{Id: id, Name: name}}
@@ -711,8 +709,7 @@ func TestFileChecks(t *testing.T) {
 		if _, bad := check(t, qualityCheck(480, 0), e, withMedia(new(film(6, "Old", 1990)), "old.mkv", "DVD", 0, radarr.MediaInfoResource{Resolution: "720x480", VideoCodec: "x264"}, 1)); bad {
 			t.Error("a 480 line h264 file flagged at a 480 minimum")
 		}
-		// the bitrate comes from the file's size over its runtime when the
-		// probe recorded none: 30 kB over two hours is nothing
+		// the bitrate comes from the file's size over its runtime when the probe recorded none: 30 kB over two hours is nothing
 		if detail, bad := check(t, qualityCheck(0, 1000), e, alien); !bad || !strings.Contains(detail, "kbps, below 1000") {
 			t.Errorf("a two hour file of 30 kB at a 1000 kbps floor = %q, %v", detail, bad)
 		}
@@ -928,8 +925,8 @@ func TestDynamicRangeCheck(t *testing.T) {
 	}
 }
 
-// A film is flagged for subtitles when its audio is in none of the languages and its subtitles are in none either; with all, whenever its
-// subtitles are in none.
+// A film is flagged for subtitles when its audio is in none of the languages and its subtitles are in none either; with all, whenever its subtitles
+// are in none.
 func TestSubtitleCheck(t *testing.T) {
 	t.Parallel()
 

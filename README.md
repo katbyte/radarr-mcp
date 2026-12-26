@@ -1,4 +1,4 @@
-# radarr-mcp
+# radarr-mcp - a Radarr MCP server, CLI and Go SDK
 
 [![GitHub release](https://img.shields.io/github/v/release/katbyte/radarr-mcp?color=blueviolet)](https://github.com/katbyte/radarr-mcp/releases/latest)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/katbyte/radarr-mcp?color=00ADD8)](https://github.com/katbyte/radarr-mcp/blob/main/go.mod)
@@ -8,160 +8,113 @@
 ![lint](https://github.com/katbyte/radarr-mcp/actions/workflows/pr-golangci-lint.yaml/badge.svg)
 [![coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/katbyte/radarr-mcp/badges/coverage.json)](https://github.com/katbyte/radarr-mcp/actions/workflows/coverage.yaml)
 
-Lets an AI assistant look after a [Radarr](https://radarr.video) film library: find what is wrong with it, and fix it.
+Lets a model look after a [Radarr](https://radarr.video) film library from any [MCP](https://modelcontextprotocol.io) client: find what is wrong with it, and fix it.
 
-It is an [MCP](https://modelcontextprotocol.io) server, so it works with Claude Code, Claude Desktop and any other MCP client. A command-line tool and a Go client for Radarr come with it.
+**Detection is code, correction is judgment.** The server runs 21 audits, each a cheap, exact sweep of the whole library for one kind of problem. The model only has to think about what they turn up.
 
-**Detection is code, correction is judgment.** The server runs 21 audits, each a cheap, exact sweep of the whole library for one kind of problem. The assistant only has to think about what they turn up.
+## Install
+
+Take a binary from [the releases](https://github.com/katbyte/radarr-mcp/releases), run the image `ghcr.io/katbyte/radarr-mcp`, or `go install github.com/katbyte/radarr-mcp@latest`. It is tested against Radarr 6.4.
+
+## Quick start
+
+Radarr's API key is under Settings, General, Security.
 
 ```bash
-go install github.com/katbyte/radarr-mcp@latest
-
-printf 'SERVER=http://nas:7878\nTOKEN=<your Radarr API key>\n' > ~/.radarr-mcp
-radarr-mcp info                                                         # check the connection
-claude mcp add radarr -e RADARR_TOOLSETS=curation -- radarr-mcp serve   # register with Claude Code
+printf 'SERVER=https://nas:9898\nTOKEN=<your Radarr API key>\n' > ~/.radarr-mcp
+radarr-mcp info
 ```
 
-Then ask it to run `audit_all`. Tested against Radarr 6.4.
+Register it with Claude Code, then ask it to run `audit_all`. It only reads unless `--enable-write` is given, which fixing needs, and `--ask` beside it asks you before each change.
 
-## The audits
+```bash
+claude mcp add radarr -e RADARR_TOOLSETS=curation -e RADARR_ENABLE_WRITE=true -- radarr-mcp serve
+```
 
-| Audit | What it finds, and what fixes it |
+## What is here
+
+| | |
 |---|---|
-| [`audit_all`](docs/audits.md#audit_all) | Runs the audits and gives a count for each. Start here. |
-| [`audit_missing_files`](docs/audits.md#audit_missing_files) | Wanted films with no file yet. `movie_download` searches for one. |
-| [`audit_unmonitored`](docs/audits.md#audit_unmonitored) | Films with no file that Radarr is not looking for. `movie_edit` monitors them. |
-| [`audit_cutoff_unmet`](docs/audits.md#audit_cutoff_unmet) | Files below the quality their profile aims for. `qualityprofile_edit` lets Radarr upgrade them. |
-| [`audit_profile_mismatch`](docs/audits.md#audit_profile_mismatch) | Files of a quality their profile does not allow. `movie_edit` moves the film to a profile that fits. |
-| [`audit_runtime`](docs/audits.md#audit_runtime) | Files much shorter or longer than the film. `history_mark_failed` rejects the release. |
-| [`audit_resolution_mismatch`](docs/audits.md#audit_resolution_mismatch) | Files that claim a resolution the video does not have. `moviefile_edit` corrects the grade. |
-| [`audit_quality`](docs/audits.md#audit_quality) | Low-resolution files and old video formats. `movie_download` searches for better. |
-| [`audit_size`](docs/audits.md#audit_size) | Files far too small or too large for their quality. `history_mark_failed` rejects the release. |
-| [`audit_language`](docs/audits.md#audit_language) | Files with no audio in the film's original language. `release_search` finds another copy. |
-| [`audit_subtitles`](docs/audits.md#audit_subtitles) | Films whose audio and subtitles are both in languages you don't follow. A list for a subtitle tool. |
-| [`audit_dynamic_range`](docs/audits.md#audit_dynamic_range) | Files named HDR or Dolby Vision whose video is not, and Dolby Vision with no HDR10 under it. `history_mark_failed` rejects the release. |
-| [`audit_year_mismatch`](docs/audits.md#audit_year_mismatch) | Folders whose year disagrees with the film's. `movie_edit` renames the folder. |
-| [`audit_naming`](docs/audits.md#audit_naming) | Files and folders not named the way Radarr would name them. `movie_rename` renames them. |
-| [`audit_unmapped_folders`](docs/audits.md#audit_unmapped_folders) | Folders on disk that no film in Radarr uses. `movie_add` takes one in. |
-| [`audit_disk_space`](docs/audits.md#audit_disk_space) | Root folders low on space, or out of Radarr's reach. `movie_batch_edit` moves films elsewhere. |
-| [`audit_missing_folders`](docs/audits.md#audit_missing_folders) | Films whose folder is no longer on disk. `movie_edit` points the film at where it is now. |
-| [`audit_untracked_files`](docs/audits.md#audit_untracked_files) | Extra video files sitting in a film's folder. `import_apply` imports one. |
-| [`audit_missing_metadata`](docs/audits.md#audit_missing_metadata) | Films missing a poster, an overview, a runtime or the like. `movie_refresh` fetches it again. |
-| [`audit_removed`](docs/audits.md#audit_removed) | Films TMDB no longer lists. Usually a duplicate entry that was merged away. |
-| [`audit_collection_gaps`](docs/audits.md#audit_collection_gaps) | Collections you hold only part of. `movie_add` or `collection_edit` fills the gaps. |
-| [`audit_queue`](docs/audits.md#audit_queue) | Downloads that will not finish on their own. `import_apply` imports one, `queue_remove` clears it. |
+| `sdk/radarr` | a typed client with a method for every one of Radarr's 231 operations, generated from Radarr's own description of its API |
+| `tools` | the MCP tools, and which of them a session gets |
+| `radarr-mcp serve` | the MCP server, over stdio or HTTP |
+| `radarr-mcp tools` | lists the tools the flags would load, with no server |
+| `radarr-mcp info` | checks the address and key, and lists the root folders with their free space |
 
-The full rules for each, with its edge cases, are in [docs/audits.md](docs/audits.md). A walk through a whole session is in [docs/curation.md](docs/curation.md).
+## Toolsets
 
-## Configure
+There are 140 tools: everything Radarr's own web interface can do. A session loads `core` unless `--toolsets` names others, or `all`. It only reads until `--enable-write` is given, and deletes nothing until `--enable-delete` is given as well. A delete, a restart or a restore only says what it would do until called again with `confirm`, and no tool shows a password or key it was given. [Toolsets](docs/toolsets.md) has what each set costs a client, and [Tools](docs/tools.md) lists every tool.
 
-It needs Radarr's address and its API key. The key is in Radarr under Settings → General → Security.
-
-The simplest way is a file named `.radarr-mcp` in your home directory:
-
-```env
-SERVER=http://nas:7878
-TOKEN=0123456789abcdef0123456789abcdef
-```
-
-Every setting can also be an environment variable or a flag:
-
-| Variable | Flag | What it does |
+| toolset | what it covers | tools |
 |---|---|---|
-| `RADARR_SERVER` | `--server` | Radarr's address, such as `http://nas:7878` |
-| `RADARR_TOKEN` | `--token` | Radarr's API key |
-| `RADARR_TOOLSETS` | `--toolsets` | Which groups of tools to load; see [Tools](#tools) |
-| `RADARR_READ_ONLY` | `--read-only` | Load only tools that change nothing |
-| `RADARR_ENABLE_DELETE` | `--enable-delete` | Also load the tools that delete |
-| `RADARR_ALLOW_TOOLS` | `--allow-tools` | Load these tools as well, by name |
-| `RADARR_DENY_TOOLS` | `--deny-tools` | Never load these tools |
-| `RADARR_LISTEN` | `--listen` | Serve over HTTP on this address, such as `:8080` |
-| `RADARR_AUTH_TOKEN` | `--auth-token` | The password clients must send over HTTP |
-| `RADARR_ALLOW_NO_AUTH` | `--allow-no-auth` | Serve over HTTP with no password |
-| `RADARR_LOG` | | How much to log: `WARN` (default), `INFO`, `DEBUG` or `TRACE` |
+| `core` | finding and reading films; always loaded | 6 |
+| `organise` | tags, root folders and quality profiles | 15 |
+| `acquire` | searching, grabbing and following downloads | 19 |
+| `admin` | health, logs, backups and tasks | 23 |
+| `curation` | the audits and everything that fixes what they find | 49 |
+| `setup` | indexers, download clients, lists, notifications and settings | 58 |
 
-Paths are always as Radarr sees them. If Radarr runs in a container, a folder is its path inside the container, such as `/movies`.
+The counts include `core`, and the tools that write and delete.
 
-Every setting in full, and running it as a service or in Docker, is in [docs/running.md](docs/running.md).
+## Audits
 
-## Use
+Each audit only reports, and each finding names the tool that fixes it. [Audits](docs/audits.md) has every audit with its fix and its rules, and [Curation](docs/curation.md) walks through a whole session.
 
-### With Claude Code
+| audits | what they catch |
+|---|---|
+| `audit_all` | every audit at once, with a count for each: where to start |
+| `audit_runtime`, `audit_size`, `audit_resolution_mismatch`, `audit_dynamic_range`, `audit_quality` | a file that is not what it claims to be, or not good enough |
+| `audit_language`, `audit_subtitles` | audio or subtitles in the wrong languages |
+| `audit_missing_files`, `audit_unmonitored`, `audit_cutoff_unmet`, `audit_profile_mismatch` | a film Radarr is not getting, or not upgrading |
+| `audit_year_mismatch`, `audit_naming`, `audit_missing_folders`, `audit_unmapped_folders`, `audit_untracked_files`, `audit_disk_space` | folders and files on disk out of step with Radarr, and root folders low on space |
+| `audit_missing_metadata`, `audit_removed`, `audit_collection_gaps` | gaps in what TMDB says of a film, and in a collection |
+| `audit_queue` | downloads that will not finish on their own |
 
-The quick start above registers it from the shell. The same in `.mcp.json`:
+## Settings
 
-```json
-{
-  "mcpServers": {
-    "radarr": {
-      "command": "radarr-mcp",
-      "args": ["serve"],
-      "env": { "RADARR_TOOLSETS": "curation" }
-    }
-  }
+| flag | environment | what it is |
+|---|---|---|
+| `--server` | `RADARR_SERVER` | Radarr's address, such as `https://nas:9898` |
+| `--token` | `RADARR_TOKEN` | Radarr's API key |
+| `--allow-http` | `RADARR_ALLOW_HTTP` | allow a Radarr over plain http, which sends the key where anyone on the way can read it |
+| `--allow-http-for` | `RADARR_ALLOW_HTTP_FOR` | allow plain http for these addresses alone, as `nas:7878`; not with `--allow-http` |
+| `--enable-write` | `RADARR_ENABLE_WRITE` | load the tools that change something |
+| `--enable-delete` | `RADARR_ENABLE_DELETE` | load the tools that delete too; needs `--enable-write` |
+| `--ask` | `RADARR_ASK` | ask you before each call of a tool the two above load; needs `--enable-write` |
+| `--toolsets` | `RADARR_TOOLSETS` | which groups of tools to load; `core` by default, `all` for every one |
+| `--allow-tools`, `--deny-tools` | `RADARR_ALLOW_TOOLS`, `RADARR_DENY_TOOLS` | add or take away tools by name |
+| `--listen` | `RADARR_LISTEN` | serve over HTTP on this address, in place of stdio |
+| `--auth-token` | `RADARR_AUTH_TOKEN` | the token an HTTP client must send |
+| `--allow-no-auth` | `RADARR_ALLOW_NO_AUTH` | serve over HTTP with no token |
+| `--config` | `RADARR_CONFIG` | read settings from this file, in place of `~/.radarr-mcp` |
+| `--log` | `RADARR_LOG` | how much to log: `warn` (default), `info`, `debug` or `trace` |
+
+The server and key can go in `~/.radarr-mcp` as `SERVER=...` and `TOKEN=...` lines, or in the file `--config` names. [Running it](docs/running.md) covers `.mcp.json`, HTTP, Docker and paths in a container.
+
+## Use it from Go
+
+```go
+c, err := radarr.New("https://nas:9898", os.Getenv("RADARR_TOKEN"))
+if err != nil {
+	return err
 }
+
+films, err := c.GetMovie(ctx)
 ```
 
-It reads the address and key from `~/.radarr-mcp`.
+[The Go client](docs/go-client.md) covers paging, commands, errors and how it is generated.
 
-### As a service
+## How this is built
 
-`radarr-mcp serve --listen :8080` serves over HTTP at `/mcp`, for clients on other machines. It will not start without `RADARR_AUTH_TOKEN`, which every client must then send:
+- I set the design, the scope and the rules, and decide what stays.
+- The client is generated with [pandorest](https://github.com/katbyte/pandorest) from Radarr's own OpenAPI document. Where Radarr answers otherwise, [api-defs](api-defs/README.md) says so.
+- The SDK and the tools are each tested against a real Radarr in Docker, started clean for every run, with a fake indexer and a download client, so grabs really download and import. Every tool must answer in that run or it fails.
+- Every operation of Radarr's API is called by a tool, or listed with the reason none calls it.
+- CI runs build, unit tests, the live tests, golangci-lint, CodeQL, govulncheck, a Trivy scan of the binary, zizmor, actionlint, yamllint, shellcheck, typos, markdownlint, and a check of the vendored dependencies.
 
-```bash
-claude mcp add --transport http radarr http://nas:8080/mcp --header "Authorization: Bearer $RADARR_AUTH_TOKEN"
-```
+## More
 
-### Docker
-
-Each release publishes an image to `ghcr.io/katbyte/radarr-mcp`. The `docker-compose.yml` here runs it as an always-on HTTP service. Set `RADARR_SERVER` in that file, then:
-
-```bash
-cp .env.example .env      # fill in RADARR_TOKEN and RADARR_AUTH_TOKEN
-docker compose up -d
-```
-
-## Tools
-
-There are 140 tools: everything Radarr's own web interface can do. Loading them all would fill much of an assistant's memory before it had done anything, so they come in groups called toolsets and only `core` loads by default.
-
-| Toolset | What it is for | Tools |
-|---|---|---|
-| `core` | Finding and reading films. Always loaded. | 6 |
-| `organise` | Tags, root folders and quality profiles | 15 |
-| `acquire` | Searching, grabbing and following downloads | 19 |
-| `admin` | Health, logs, backups and tasks | 23 |
-| `curation` | The audits and everything that fixes what they find | 49 |
-| `setup` | Indexers, download clients, lists, notifications, settings | 58 |
-| `all` | Everything | 140 |
-
-The counts include `core`. To curate a library, use `RADARR_TOOLSETS=curation`.
-
-- Every tool, by what it acts on: [docs/tools.md](docs/tools.md), or run `radarr-mcp tools --toolsets all`.
-- Picking toolsets, and adding or removing single tools: [docs/toolsets.md](docs/toolsets.md).
-
-### Safety
-
-- **Nothing is deleted by accident.** The 14 tools that delete are not loaded unless `--enable-delete` is set. Even then, each only says what it would delete until called again with `confirm`.
-- **Restarts and restores ask twice too.** So does any change to how Radarr is reached or who can sign in.
-- **`--read-only` loads only the 70 tools that change nothing.**
-- **Passwords and keys are never shown.** A tool says that one is set, not what it is. The same holds for the log.
-
-## The Go client
-
-`sdk/radarr` is a complete Go client for Radarr's API, with a method for every one of its 231 operations. It knows nothing of MCP and can be used on its own. See [docs/go-client.md](docs/go-client.md).
-
-## Development
-
-```bash
-make            # format and build
-make test       # unit tests; fast, needs nothing
-make testacc    # the live tests; needs Docker, ffmpeg, curl and openssl
-make check-all  # everything, with the linters
-```
-
-The live tests run against a real Radarr in Docker, not a stand-in. How they work is in [docs/development.md](docs/development.md).
-
-- What is planned: [docs/ROADMAP.md](docs/ROADMAP.md).
-- What Radarr's API description gets wrong, and how the client is generated: [api-defs/README.md](api-defs/README.md).
-- How releases are cut: [CONTRIBUTING.md](CONTRIBUTING.md).
+- [Running it](docs/running.md), [Toolsets](docs/toolsets.md), [Tools](docs/tools.md), [Audits](docs/audits.md), [Curation](docs/curation.md), [The Go client](docs/go-client.md)
+- [Development](docs/development.md): the checks, and the live tests against a real Radarr
+- [What is planned](docs/ROADMAP.md), and [what Radarr's API description gets wrong](api-defs/README.md)
+- [Contributing](CONTRIBUTING.md) and [the changelog](CHANGELOG.md)

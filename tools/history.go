@@ -26,20 +26,17 @@ type historyRow struct {
 	Details     map[string]string `json:"details,omitempty"     jsonschema:"what Radarr recorded: the indexer and download client of a grab, the path an import went to, the reason for a failure or a deletion"`
 }
 
-// historyDetail are the keys of an event's data worth showing: the rest is
-// bookkeeping (guids, flags, hashes).
+// historyDetail are the keys of an event's data worth showing: the rest is bookkeeping (guids, flags, hashes).
 var historyDetail = []string{
 	"indexer", "downloadClient", "downloadClientName", "releaseGroup", "size", "reason", "message",
 	"importedPath", "droppedPath", "sourcePath", "path", "sourceRelativePath", "relativePath", "publishedDate",
 }
 
-// historyPage is how many events are read at a time when the history is read
-// through for the ones young enough.
+// historyPage is how many events are read at a time when the history is read through for the ones young enough.
 const historyPage = 250
 
-// historyEvents are the numbers Radarr filters its history by: it answers an
-// event's name and takes its number (MovieHistoryEventType in Radarr's source,
-// which skips the ones Sonarr had and it does not).
+// historyEvents are the numbers Radarr filters its history by: it answers an event's name and takes its number (MovieHistoryEventType in Radarr's
+// source, which skips the ones Sonarr had and it does not).
 var historyEvents = map[radarr.MovieHistoryEventType]int{
 	radarr.MovieHistoryEventTypeUnknown:                0,
 	radarr.MovieHistoryEventTypeGrabbed:                1,
@@ -57,7 +54,7 @@ func historyOf(h *radarr.HistoryResource) historyRow {
 		Date:        shownTime(h.Date),
 		Event:       string(h.EventType),
 		MovieID:     int(h.MovieId),
-		SourceTitle: outsideName(h.SourceTitle),
+		SourceTitle: h.SourceTitle,
 		Quality:     qualityName(h.Quality),
 		DownloadID:  h.DownloadId,
 	}
@@ -69,7 +66,7 @@ func historyOf(h *radarr.HistoryResource) historyRow {
 			if row.Details == nil {
 				row.Details = map[string]string{}
 			}
-			row.Details[k] = outsideProse(v)
+			row.Details[k] = v
 		}
 	}
 
@@ -309,8 +306,8 @@ func findGrab(ctx context.Context, c *radarr.Client, id int, movie string) (*rad
 
 func blocklistOf(b *radarr.BlocklistResource) blocklistRow {
 	row := blocklistRow{
-		ID: b.Id, Date: shownTime(b.Date), MovieID: int(b.MovieId), SourceTitle: outsideName(b.SourceTitle),
-		Quality: qualityName(b.Quality), Indexer: b.Indexer, Protocol: string(b.Protocol), Message: outsideProse(b.Message),
+		ID: b.Id, Date: shownTime(b.Date), MovieID: int(b.MovieId), SourceTitle: b.SourceTitle,
+		Quality: qualityName(b.Quality), Indexer: b.Indexer, Protocol: string(b.Protocol), Message: b.Message,
 	}
 	if b.Movie != nil {
 		row.Movie = titleYear(b.Movie.Title, b.Movie.Year)

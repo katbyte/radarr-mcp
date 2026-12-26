@@ -10,10 +10,8 @@ import (
 	"github.com/katbyte/go-kt/mcp/acctest"
 )
 
-// The catalogue the script laid out is what Radarr holds: every film with
-// the TMDB id, year and runtime it was added for, the file Radarr took from
-// its folder graded as expected, and the films with no folder without one.
-// Every other test assumes this.
+// The catalogue the script laid out is what Radarr holds: every film with the TMDB id, year and runtime it was added for, the file Radarr took from
+// its folder graded as expected, and the films with no folder without one. Every other test assumes this.
 func TestFixturesAreWhatTheScriptLaidOut(t *testing.T) {
 	out := suite.Call(t, "movie_list", map[string]any{"limit": 500})
 	byTmdb := map[int]map[string]any{}
@@ -44,8 +42,7 @@ func TestFixturesAreWhatTheScriptLaidOut(t *testing.T) {
 		}
 	}
 
-	// each film's runtime is TMDB's, and each file's is what ffmpeg wrote:
-	// the clean ones match, which is what audit_runtime leaves alone
+	// each film's runtime is TMDB's, and each file's is what ffmpeg wrote: the clean ones match, which is what audit_runtime leaves alone
 	for _, f := range clean {
 		got := suite.Call(t, "movie_get", map[string]any{"movie": "tmdb:" + itoa(f.TmdbID)})
 		if acctest.Num(t, got["runtime"], "runtime") != f.Runtime {

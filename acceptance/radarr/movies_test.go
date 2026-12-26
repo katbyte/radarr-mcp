@@ -15,15 +15,11 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// The films the write tests add of their own, from the catalogue
-// .scripts/testenv.sh lays out, so the fixtures the other tests read are left
-// alone.
+// The films the write tests add of their own, from the catalogue .scripts/testenv.sh lays out, so the fixtures the other tests read are left alone.
 var (
-	// arrival is added, edited and deleted, with a copy of the catalogue's
-	// file in a folder of its own: deleting its file deletes the copy
+	// arrival is added, edited and deleted, with a copy of the catalogue's file in a folder of its own: deleting its file deletes the copy
 	arrival = filmFixture{"Arrival", 2016, 329865, messyRoot + "/Arrival (2016)", "Arrival (2016) Bluray-1080p.mkv"}
-	// mononoke and thirteenth are added in bulk, the way an import of
-	// existing folders and an import list add them, and deleted in bulk
+	// mononoke and thirteenth are added in bulk, the way an import of existing folders and an import list add them, and deleted in bulk
 	mononoke   = filmFixture{"Princess Mononoke", 1997, 128, moviesRoot + "/Princess Mononoke (1997)", "Princess Mononoke (1997) Bluray-1080p.mkv"}
 	thirteenth = filmFixture{"The Thirteenth Floor", 1999, 1090, moviesRoot + "/The Thirteenth Floor (1999)", "The Thirteenth Floor (1999) Bluray-1080p.mkv"}
 )
@@ -37,8 +33,7 @@ func newMovie(f filmFixture) radarr.MovieResource {
 	}
 }
 
-// withFile waits for Radarr to find a film's file, which it scans for in
-// the background after an add or a rescan.
+// withFile waits for Radarr to find a film's file, which it scans for in the background after an add or a rescan.
 func withFile(ctx context.Context, t *testing.T, id radarr.MovieID) radarr.MovieResource {
 	t.Helper()
 
@@ -87,9 +82,8 @@ func TestMovies(t *testing.T) {
 			t.Errorf("release group %q after the update", got.ReleaseGroup)
 		}
 
-		// the bulk edit takes whole files, applying the fields it reads
-		// (edition, release group, quality, languages, indexer flags), and
-		// answers every file it changed
+		// the bulk edit takes whole files, applying the fields it reads (edition, release group, quality, languages, indexer flags), and answers
+		// every file it changed
 		bulk := must(sdk.PutMovieFileBulk(ctx, []radarr.MovieFileResource{{Id: file.Id, Edition: "SDK Cut", ReleaseGroup: "SDK"}})).Answer
 		if len(bulk) != 1 || bulk[0].Edition != "SDK Cut" {
 			t.Errorf("the bulk edit answered %+v", bulk)
@@ -138,8 +132,7 @@ func TestMovies(t *testing.T) {
 	}
 }
 
-// TestMovieImports adds films the two ways that take a list - an import of
-// existing folders, and an add from an import list's discoveries - and
+// TestMovieImports adds films the two ways that take a list - an import of existing folders, and an add from an import list's discoveries - and
 // deletes them together.
 func TestMovieImports(t *testing.T) {
 	ctx := skipUnlessUp(t)
@@ -164,8 +157,7 @@ func TestMovieImports(t *testing.T) {
 	}
 	ids = append(ids, listed[0].Id)
 
-	// a film Radarr already has fails an import, and is skipped by an add
-	// from the discoveries
+	// a film Radarr already has fails an import, and is skipped by an add from the discoveries
 	if _, err := sdk.PostMovieImport(ctx, []radarr.MovieResource{newMovie(mononoke)}); client.StatusCode(err) != http.StatusBadRequest {
 		t.Errorf("importing a film already added: want 400, got %v", err)
 	}

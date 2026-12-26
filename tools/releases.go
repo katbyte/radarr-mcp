@@ -36,7 +36,7 @@ func releaseOf(r *radarr.ReleaseResource) releaseRow {
 		GUID:              r.Guid,
 		IndexerID:         int(r.IndexerId),
 		Indexer:           r.Indexer,
-		Title:             outsideName(r.Title),
+		Title:             r.Title,
 		Quality:           qualityName(r.Quality),
 		Size:              r.Size,
 		AgeDays:           r.Age,
@@ -135,8 +135,7 @@ func registerReleaseTools(r *registry) {
 			}
 			return nil, releaseGrabOut{}, err
 		}
-		// Radarr answers a grab with no more than it was sent; the history it
-		// writes before answering has the rest
+		// Radarr answers a grab with no more than it was sent; the history it writes before answering has the rest
 		out := releaseGrabOut{GUID: in.GUID, IndexerID: in.IndexerID}
 		grab, err := grabOf(ctx, client, in.GUID)
 		if err != nil || grab == nil {
@@ -192,8 +191,7 @@ func registerReleaseTools(r *registry) {
 	})
 }
 
-// grabOf finds the history Radarr wrote for the grab of a release, by the
-// release's guid: the newest grab carrying it.
+// grabOf finds the history Radarr wrote for the grab of a release, by the release's guid: the newest grab carrying it.
 func grabOf(ctx context.Context, c *radarr.Client, guid string) (*radarr.HistoryResource, error) {
 	res, err := c.GetHistory(ctx, radarr.GetHistoryOptions{
 		Page: new(1), PageSize: new(50), SortKey: "date", SortDirection: radarr.SortDirectionDescending, IncludeMovie: new(true),

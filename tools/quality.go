@@ -26,8 +26,7 @@ type profileRow struct {
 	Movies                int            `json:"movies"                             jsonschema:"films on this profile"`
 }
 
-// profileQualities flattens a profile's items into the qualities it allows,
-// best first (Radarr lists them worst first), and finds the name of its
+// profileQualities flattens a profile's items into the qualities it allows, best first (Radarr lists them worst first), and finds the name of its
 // cutoff, which may be a single quality or a group.
 func profileQualities(p *radarr.QualityProfileResource) (allowed []string, cutoff string) {
 	for _, item := range p.Items {
@@ -246,8 +245,7 @@ func registerQualityTools(r *registry) {
 			return nil, definitionRow{}, fmt.Errorf("no answer from Radarr when asked for quality definition %d", d.ID)
 		}
 
-		// a nil maximum or preference is Radarr's unlimited and none: the
-		// generated model leaves it out, which Radarr reads as null
+		// a nil maximum or preference is Radarr's unlimited and none: the generated model leaves it out, which Radarr reads as null
 		edit := *current.Answer
 		if in.MinSize != nil {
 			edit.MinSize = in.MinSize
@@ -330,8 +328,7 @@ func registerQualityTools(r *registry) {
 	})
 }
 
-// cutoffID finds the id of a quality or quality group a profile allows, by
-// name.
+// cutoffID finds the id of a quality or quality group a profile allows, by name.
 func cutoffID(p *radarr.QualityProfileResource, name string) (int, error) {
 	var names []string
 	for _, item := range p.Items {

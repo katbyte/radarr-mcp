@@ -1,9 +1,7 @@
 package tools
 
-// What every tool reads Radarr through: resolving a film, a quality profile,
-// a root folder or a tag from what a person would call it, the trimmed
-// projections the tools answer with, and running a command and waiting for
-// it to finish.
+// What every tool reads Radarr through: resolving a film, a quality profile, a root folder or a tag from what a person would call it, the trimmed
+// projections the tools answer with, and running a command and waiting for it to finish.
 
 import (
 	"context"
@@ -17,15 +15,13 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/katbyte/go-kt/outside"
 	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"golang.org/x/sync/singleflight"
 )
 
-// allMovies reads every film in the library. Radarr answers the whole list in
-// one call, each film with its file and the file's media info, which is what
-// makes a sweep over the library one request rather than one per film.
+// allMovies reads every film in the library. Radarr answers the whole list in one call, each film with its file and the file's media info, which is
+// what makes a sweep over the library one request rather than one per film.
 func allMovies(ctx context.Context, c *radarr.Client) ([]radarr.MovieResource, error) {
 	shared, err, _ := libraryReads.Do(fmt.Sprintf("%p", c), func() (any, error) {
 		// the read is shared, so one caller giving up does not end it for the others
@@ -45,12 +41,11 @@ func allMovies(ctx context.Context, c *radarr.Client) ([]radarr.MovieResource, e
 	return slices.Clone(movies), nil
 }
 
-// libraryReads lets calls that want the whole library at the same time share one read of it: on a large library it is a hundred megabytes,
-// and two read side by side were enough to make Radarr stop answering.
+// libraryReads lets calls that want the whole library at the same time share one read of it: on a large library it is a hundred megabytes, and two
+// read side by side were enough to make Radarr stop answering.
 var libraryReads singleflight.Group
 
-// cleanTitle folds a title for comparison: case, punctuation and spacing
-// never decide whether two titles name the same film.
+// cleanTitle folds a title for comparison: case, punctuation and spacing never decide whether two titles name the same film.
 func cleanTitle(s string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(s) {
@@ -74,12 +69,10 @@ func titleYear(title string, year int) string {
 // trailingYear is the "(1979)" a folder or a person puts after a title.
 var trailingYear = regexp.MustCompile(`\s*\((\d{4})\)\s*$`)
 
-// movieRef is how a tool names a film: its Radarr id, tmdb:ID, imdb:ttID, or
-// its title, optionally with the year as a folder spells it.
+// movieRef is how a tool names a film: its Radarr id, tmdb:ID, imdb:ttID, or its title, optionally with the year as a folder spells it.
 const movieRef = `the film: its Radarr id, tmdb:<id>, imdb:<tt id>, or its title ("Alien", or "Alien (1979)" when two share a title)`
 
-// matchMovie finds one film in a list by reference. A title that matches
-// more than one film is an error naming each, so the caller can pick.
+// matchMovie finds one film in a list by reference. A title that matches more than one film is an error naming each, so the caller can pick.
 func matchMovie(movies []radarr.MovieResource, ref string) (*radarr.MovieResource, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -195,8 +188,7 @@ func resolveMovies(ctx context.Context, c *radarr.Client, refs []string) ([]rada
 	return out, nil
 }
 
-// lookups are the names a projection renders ids as: quality profiles and
-// tags.
+// lookups are the names a projection renders ids as: quality profiles and tags.
 type lookups struct {
 	profiles map[radarr.QualityProfileID]string
 	tags     map[radarr.TagID]string
@@ -236,8 +228,7 @@ func (lk lookups) tagLabels(ids []radarr.TagID) []string {
 	return out
 }
 
-// resolveProfile finds a quality profile by name or id; an unknown one is an
-// error listing the profiles there are.
+// resolveProfile finds a quality profile by name or id; an unknown one is an error listing the profiles there are.
 func resolveProfile(ctx context.Context, c *radarr.Client, ref string) (*radarr.QualityProfileResource, error) {
 	res, err := c.GetQualityProfile(ctx)
 	if err != nil {
@@ -257,8 +248,7 @@ func resolveProfile(ctx context.Context, c *radarr.Client, ref string) (*radarr.
 	return nil, fmt.Errorf("no quality profile %q; the profiles are %s", ref, strings.Join(names, ", "))
 }
 
-// resolveRootFolder finds a root folder by path or id; with no reference and
-// exactly one root folder, that one.
+// resolveRootFolder finds a root folder by path or id; with no reference and exactly one root folder, that one.
 func resolveRootFolder(ctx context.Context, c *radarr.Client, ref string) (*radarr.RootFolderResource, error) {
 	res, err := c.GetRootFolder(ctx)
 	if err != nil {
@@ -287,8 +277,7 @@ func resolveRootFolder(ctx context.Context, c *radarr.Client, ref string) (*rada
 	return nil, fmt.Errorf("no root folder %q; the root folders are %s", ref, strings.Join(paths, ", "))
 }
 
-// resolveTags turns tag labels (or ids) into ids, creating the labels that do
-// not exist yet when create is set.
+// resolveTags turns tag labels (or ids) into ids, creating the labels that do not exist yet when create is set.
 func resolveTags(ctx context.Context, c *radarr.Client, refs []string, create bool) ([]radarr.TagID, error) {
 	if len(refs) == 0 {
 		return nil, nil
@@ -357,8 +346,7 @@ func tagID(ctx context.Context, c *radarr.Client, label string) (radarr.TagID, b
 	return 0, false
 }
 
-// movieRow is a film as a list shows it: enough to tell films apart and see
-// what state each is in.
+// movieRow is a film as a list shows it: enough to tell films apart and see what state each is in.
 type movieRow struct {
 	ID             int      `json:"id"`
 	Title          string   `json:"title"`
@@ -395,8 +383,7 @@ func rowOf(m *radarr.MovieResource, lk lookups) movieRow {
 	return r
 }
 
-// fileInfo is a film's file: where it is, how Radarr graded it, and what the
-// probe found inside it.
+// fileInfo is a film's file: where it is, how Radarr graded it, and what the probe found inside it.
 type fileInfo struct {
 	ID                int          `json:"id"`
 	RelativePath      string       `json:"relative_path"`
@@ -506,8 +493,7 @@ func languageNames(ls []radarr.Language) []string {
 	return out
 }
 
-// splitList splits the "/"-separated lists Radarr's media info renders
-// languages and subtitles as ("eng/jpn"), dropping empties.
+// splitList splits the "/"-separated lists Radarr's media info renders languages and subtitles as ("eng/jpn"), dropping empties.
 func splitList(s string) []string {
 	var out []string
 	for part := range strings.SplitSeq(s, "/") {
@@ -519,8 +505,7 @@ func splitList(s string) []string {
 	return out
 }
 
-// runtimeMinutes reads Radarr's h:mm:ss (or mm:ss) runtime as minutes, 0
-// when it cannot.
+// runtimeMinutes reads Radarr's h:mm:ss (or mm:ss) runtime as minutes, 0 when it cannot.
 func runtimeMinutes(s string) float64 {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -580,8 +565,8 @@ func finished(status radarr.CommandStatus) bool {
 // A waiting tool asks after its command twice a second.
 func init() { radarr.CommandPoll = 500 * time.Millisecond }
 
-// ran is a command as it stood when the wait for it ended. One that failed is an error carrying Radarr's message; one still running when the
-// wait ran out is an answer, so the caller can say so.
+// ran is a command as it stood when the wait for it ended. One that failed is an error carrying Radarr's message; one still running when the wait ran
+// out is an answer, so the caller can say so.
 func ran(res radarr.GetCommandByIdResponse, err error) (commandOut, error) {
 	if res.Answer == nil {
 		return commandOut{}, err
@@ -598,29 +583,9 @@ func ran(res radarr.GetCommandByIdResponse, err error) (commandOut, error) {
 	}
 }
 
-// defaultWait is how long a tool waits for the command it started: long
-// enough for a refresh or a rescan of a handful of films, short enough that
-// a stuck command comes back as "still running" rather than a hung call.
+// defaultWait is how long a tool waits for the command it started: long enough for a refresh or a rescan of a handful of films, short enough that a
+// stuck command comes back as "still running" rather than a hung call.
 const defaultWait = 2 * time.Minute
-
-// Text that strangers wrote reaches a model through these tools: a release's
-// name as an indexer gave it, what a download client said of a download, an
-// overview from TMDB, a line of Radarr's log quoting any of them. go-kt's
-// outside.Text takes out what does not show and cuts what is left to a
-// length. What a later call hands back to name something - a path, a guid, a
-// film's title - is left as it came, or it would no longer find it.
-const (
-	// nameLimit is for a name: a release's, a download's.
-	nameLimit = 300
-	// proseLimit is for running text: a message, an overview, a line of a log.
-	proseLimit = 2000
-)
-
-// outsideName is a name that came from outside, made safe to show.
-func outsideName(s string) string { return outside.Text(s, nameLimit) }
-
-// outsideProse is running text that came from outside, made safe to show.
-func outsideProse(s string) string { return outside.Text(s, proseLimit) }
 
 // detailsClash is Radarr refusing a film because another of its own jobs is saving the same film's details at that moment.
 func detailsClash(err error) bool {

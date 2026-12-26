@@ -31,8 +31,8 @@ type task struct {
 // waited is a command as the wait for it left it.
 type waited = radarr.GetCommandByIdResponse
 
-// runnableTasks are the scheduled tasks and library-wide commands task_run starts. Restart, shutdown, update and restore are left out on
-// purpose: none of them belongs in a conversation.
+// runnableTasks are the scheduled tasks and library-wide commands task_run starts. Restart, shutdown, update and restore are left out on purpose:
+// none of them belongs in a conversation.
 var runnableTasks = map[string]task{
 	"RssSync": {"read every indexer's RSS feed and grab what qualifies", func(ctx context.Context, c *radarr.Client, wait time.Duration) (waited, error) {
 		return c.RssSyncAndWait(ctx, radarr.RssSyncCommand{}, wait)
@@ -83,8 +83,7 @@ func taskNames() []string {
 	return out
 }
 
-// canonicalTask finds a runnable task by name, spelled as task_list shows it
-// ("Rss Sync") or as Radarr's commands do ("RssSync").
+// canonicalTask finds a runnable task by name, spelled as task_list shows it ("Rss Sync") or as Radarr's commands do ("RssSync").
 func canonicalTask(name string) (string, bool) {
 	want := strings.ToLower(strings.ReplaceAll(name, " ", ""))
 	for task := range runnableTasks {
@@ -128,7 +127,8 @@ func registerTaskTools(r *registry) {
 		out := taskListOut{}
 		out.Tasks, out.PageOut = mcpregistry.Page(rows, in.PageIn)
 
-		// a command still running when its tool stopped waiting is followed by its id, rather than looked for among the ones Radarr starts for itself every minute
+		// a command still running when its tool stopped waiting is followed by its id, rather than looked for among the ones Radarr starts for itself
+		// every minute
 		if in.CommandID != 0 {
 			one, getErr := client.GetCommandById(ctx, in.CommandID)
 			if getErr != nil {

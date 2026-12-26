@@ -22,14 +22,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The tools end to end against a canned Radarr: the requests a handler makes
-// and the answer it projects, without a container. The live suite proves the
-// canned shapes match a real server; these pin the behaviour its fixtures
-// cannot reach - a command that fails, an indexer test that fails, a film
+// The tools end to end against a canned Radarr: the requests a handler makes and the answer it projects, without a container. The live suite proves
+// the canned shapes match a real server; these pin the behaviour its fixtures cannot reach - a command that fails, an indexer test that fails, a film
 // TMDB deleted, renaming switched on and off - and run in milliseconds.
 
-// fakeRadarr is a canned Radarr API: routes on a ServeMux plus a record of
-// every request the tools made to it, with their bodies.
+// fakeRadarr is a canned Radarr API: routes on a ServeMux plus a record of every request the tools made to it, with their bodies.
 type fakeRadarr struct {
 	mux *http.ServeMux
 	srv *httptest.Server
@@ -90,8 +87,7 @@ func (f *fakeRadarr) answer(pattern string, status int, v any) {
 	})
 }
 
-// library serves films at /api/v3/movie and /api/v3/movie/{id}, and the
-// lists every projection reads (profiles, tags, root folders).
+// library serves films at /api/v3/movie and /api/v3/movie/{id}, and the lists every projection reads (profiles, tags, root folders).
 func (f *fakeRadarr) library(movies ...map[string]any) {
 	f.movies = movies
 	f.answer("GET /api/v3/movie", http.StatusOK, movies)
@@ -114,8 +110,7 @@ func (f *fakeRadarr) library(movies ...map[string]any) {
 			map[string]any{"name": "Alien (1979) Directors Cut", "path": "/media/movies/Alien (1979) Directors Cut"},
 		}},
 	})
-	// the root folder as the filesystem browser sees it: every film's folder
-	// is there, so nothing is missing from disk
+	// the root folder as the filesystem browser sees it: every film's folder is there, so nothing is missing from disk
 	dirs := []any{
 		map[string]any{"name": "Ronin (1998)", "path": "/media/movies/Ronin (1998)"},
 		map[string]any{"name": "Alien (1979) Directors Cut", "path": "/media/movies/Alien (1979) Directors Cut"},
@@ -141,8 +136,7 @@ func (f *fakeRadarr) library(movies ...map[string]any) {
 	f.answer("GET /api/v3/language", http.StatusOK, []any{map[string]any{"id": 1, "name": "English"}, map[string]any{"id": 8, "name": "Japanese"}})
 }
 
-// fakeProfile is HD-1080p as Radarr answers it: worst first, cutoff
-// Bluray-1080p.
+// fakeProfile is HD-1080p as Radarr answers it: worst first, cutoff Bluray-1080p.
 var fakeProfile = map[string]any{
 	"id": 4, "name": "HD-1080p", "cutoff": 7, "upgradeAllowed": true,
 	"items": []any{
@@ -177,8 +171,7 @@ func movie(id int, title string, year int, quality, resolution, runtime string) 
 	return m
 }
 
-// session connects an in-memory MCP client to a server registering every
-// tool against the fake, with the given options.
+// session connects an in-memory MCP client to a server registering every tool against the fake, with the given options.
 func session(t *testing.T, f *fakeRadarr, opts Options) *mcp.ClientSession {
 	t.Helper()
 
@@ -195,13 +188,12 @@ func session(t *testing.T, f *fakeRadarr, opts Options) *mcp.ClientSession {
 	return connect(t, srv)
 }
 
-// hostRegistry registers the tools queued on a registry the test built by
-// hand, for what RegisterAll does not reach: a tool of the test's own.
+// hostRegistry registers the tools queued on a registry the test built by hand, for what RegisterAll does not reach: a tool of the test's own.
 func hostRegistry(t *testing.T, r *registry) *mcp.ClientSession {
 	t.Helper()
 
 	srv := testServer()
-	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableDelete: true}); err != nil {
+	if _, err := r.queued().Register(srv, mcpregistry.Selection{EnableWrite: true, EnableDelete: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -312,8 +304,7 @@ func titles(out map[string]any, field string) []string {
 	return names
 }
 
-// server_info says which build of this server answered, beside the Radarr
-// it talks to: an MCP client keeps the binary it started with, and this is
+// server_info says which build of this server answered, beside the Radarr it talks to: an MCP client keeps the binary it started with, and this is
 // the one call that can tell a session which that is.
 func TestServerInfo(t *testing.T) {
 	t.Parallel()
@@ -325,7 +316,7 @@ func TestServerInfo(t *testing.T) {
 		map[string]any{"source": "IndexerRssCheck", "type": "error", "message": "No indexers"},
 		map[string]any{"source": "DownloadClientCheck", "type": "warning", "message": "No download client"},
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "server_info", nil)
 	if out["version"] != "6.4.4.10685" || out["radarr_mcp_version"] != version.Version || !is(out["docker"], true) {
@@ -344,8 +335,7 @@ func TestServerInfo(t *testing.T) {
 	}
 }
 
-// A film is named the way a person would, and a wrong name comes back as an
-// error that says what to do instead.
+// A film is named the way a person would, and a wrong name comes back as an error that says what to do instead.
 func TestMovieResolution(t *testing.T) {
 	t.Parallel()
 
@@ -353,7 +343,7 @@ func TestMovieResolution(t *testing.T) {
 	f.library(movie(1, "Dune", 1984, "Bluray-1080p", "1920x1080", "2:16:00"), movie(2, "Dune", 2021, "Bluray-1080p", "1920x1080", "2:35:00"))
 	f.answer("GET /api/v3/queue", http.StatusOK, map[string]any{"records": []any{}, "totalRecords": 0})
 	f.answer("GET /api/v3/history/movie", http.StatusOK, []any{})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustFail(t, cs, "movie_get", map[string]any{"movie": "Dune"}, `"Dune" matches 2 films: Dune (1984) id 1, Dune (2021) id 2`)
 	if out := mustCall(t, cs, "movie_get", map[string]any{"movie": "Dune (2021)"}); out["id"] != 2.0 {
@@ -378,7 +368,7 @@ func TestMovieListFiltersAndSorts(t *testing.T) {
 	unmonitored["monitored"] = false
 	unmonitored["tags"] = []int{1}
 	f.library(movie(1, "Alien", 1979, "Bluray-1080p", "1920x1080", "1:57:00"), movie(2, "Blade Runner", 1982, "HDTV-720p", "1280x720", "1:58:00"), unmonitored)
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "movie_list", map[string]any{"sort": "year", "descending": true})
 	if got := rowsOf(out["movies"]); len(got) != 3 || got[0]["title"] != "Aliens" || got[2]["title"] != "Alien" {
@@ -402,8 +392,7 @@ func TestMovieListFiltersAndSorts(t *testing.T) {
 	mustFail(t, cs, "movie_list", map[string]any{"status": "gone"}, "want one of")
 }
 
-// A command is waited on until it stops, and one that fails comes back as
-// an error carrying Radarr's own message.
+// A command is waited on until it stops, and one that fails comes back as an error carrying Radarr's own message.
 func TestCommands(t *testing.T) {
 	t.Parallel()
 
@@ -425,7 +414,7 @@ func TestCommands(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": 7, "name": "RescanMovie", "status": status})
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "movie_rescan", map[string]any{"movies": []any{"Alien"}})
 	if cmds := rowsOf(out["commands"]); len(cmds) != 1 || cmds[0]["status"] != "completed" {
@@ -440,13 +429,12 @@ func TestCommands(t *testing.T) {
 	failing.library(movie(1, "Alien", 1979, "", "", ""))
 	failing.answer("POST /api/v3/command", http.StatusCreated, map[string]any{"id": 8, "name": "RefreshMovie", "status": "failed", "message": "TMDB is down"})
 	failing.answer("GET /api/v3/command/8", http.StatusOK, map[string]any{"id": 8, "name": "RefreshMovie", "status": "failed", "message": "TMDB is down"})
-	mustFail(t, session(t, failing, Options{}), "movie_refresh", map[string]any{"movies": []any{"1"}}, "RefreshMovie failed: TMDB is down")
+	mustFail(t, session(t, failing, Options{EnableWrite: true}), "movie_refresh", map[string]any{"movies": []any{"1"}}, "RefreshMovie failed: TMDB is down")
 
 	mustFail(t, cs, "task_run", map[string]any{"task": "Restart"}, `task "Restart" is not one task_run starts`)
 }
 
-// An indexer test that fails answers 400 with what failed, which the
-// document does not declare: the tool reads it rather than reporting a bare
+// An indexer test that fails answers 400 with what failed, which the document does not declare: the tool reads it rather than reporting a bare
 // status.
 func TestProviderTests(t *testing.T) {
 	t.Parallel()
@@ -467,7 +455,7 @@ func TestProviderTests(t *testing.T) {
 		map[string]any{"propertyName": "BaseUrl", "errorMessage": "Unable to connect", "isWarning": false},
 		map[string]any{"errorMessage": "Slow to answer", "isWarning": true},
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "indexer_test", nil)
 	results := rowsOf(out["results"])
@@ -482,8 +470,7 @@ func TestProviderTests(t *testing.T) {
 	mustFail(t, cs, "indexer_test", map[string]any{"name": "nope"}, `no indexer "nope"`)
 }
 
-// movie_edit with a folder points a film at one already on disk - nothing is
-// moved - and rescans it, so Radarr picks the files back up.
+// movie_edit with a folder points a film at one already on disk - nothing is moved - and rescans it, so Radarr picks the files back up.
 func TestMovieEditPointsAtAFolder(t *testing.T) {
 	t.Parallel()
 
@@ -492,7 +479,7 @@ func TestMovieEditPointsAtAFolder(t *testing.T) {
 	f.answer("PUT /api/v3/movie/1", http.StatusAccepted, movie(1, "Alien", 1979, "Bluray-1080p", "1920x1080", "1:57:00"))
 	f.answer("POST /api/v3/command", http.StatusCreated, map[string]any{"id": 3, "name": "RescanMovie", "status": "completed"})
 	f.answer("GET /api/v3/command/3", http.StatusOK, map[string]any{"id": 3, "name": "RescanMovie", "status": "completed"})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustCall(t, cs, "movie_edit", map[string]any{"movie": "Alien", "folder": "Alien (1979) [remux]"})
 	put := f.requests(http.MethodPut, "/api/v3/movie/1")
@@ -507,8 +494,7 @@ func TestMovieEditPointsAtAFolder(t *testing.T) {
 	mustFail(t, cs, "movie_edit", map[string]any{"movie": "Alien", "folder": "Alien (1979)"}, "is already at /media/movies/Alien (1979)")
 }
 
-// import_identify reads each folder no film is in: what is in it, and what
-// TMDB offers for its name. A name that finds nothing is looked up again by
+// import_identify reads each folder no film is in: what is in it, and what TMDB offers for its name. A name that finds nothing is looked up again by
 // the title and year read out of it.
 func TestImportIdentify(t *testing.T) {
 	t.Parallel()
@@ -530,7 +516,7 @@ func TestImportIdentify(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(found)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "import_identify", nil)
 	folders := rowsOf(out["folders"])
@@ -550,14 +536,13 @@ func TestImportIdentify(t *testing.T) {
 	}
 }
 
-// A film whose folder is not on disk - renamed or moved behind Radarr's back
-// - is found, and named with the folder in its root folder that reads as it.
+// A film whose folder is not on disk - renamed or moved behind Radarr's back - is found, and named with the folder in its root folder that reads as
+// it.
 func TestAuditMissingFolders(t *testing.T) {
 	t.Parallel()
 
 	f := newFakeRadarr(t)
-	// a film in a root folder inside another: its folder is listed by the
-	// inner one, not by /media/movies
+	// a film in a root folder inside another: its folder is listed by the inner one, not by /media/movies
 	inner := movie(5, "Blade Runner", 1982, "Bluray-2160p", "3840x2160", "1:57:00")
 	inner["path"] = "/media/movies/4k/Blade Runner (1982)"
 	renamed := movie(2, "Aliens", 1986, "Bluray-1080p", "1920x1080", "2:17:00")
@@ -584,7 +569,7 @@ func TestAuditMissingFolders(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"parent": "/media", "directories": dirs})
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "audit_missing_folders", nil)
 	found := rowsOf(out["findings"])
@@ -600,8 +585,7 @@ func TestAuditMissingFolders(t *testing.T) {
 	}
 }
 
-// Radarr answers a grab with no more than it was sent, so release_grab reads
-// the grab back from the history Radarr wrote for it: the newest grab
+// Radarr answers a grab with no more than it was sent, so release_grab reads the grab back from the history Radarr wrote for it: the newest grab
 // carrying the release's guid, not merely the newest grab.
 func TestReleaseGrabReadsTheHistory(t *testing.T) {
 	t.Parallel()
@@ -617,7 +601,7 @@ func TestReleaseGrabReadsTheHistory(t *testing.T) {
 		},
 	}})
 	f.answer("GET /api/v3/queue", http.StatusOK, map[string]any{"page": 1, "pageSize": 500, "totalRecords": 0, "records": []any{}})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "release_grab", map[string]any{"guid": "g-1", "indexer_id": 7})
 	grabbed, ok := out["grabbed"].(map[string]any)
@@ -629,8 +613,7 @@ func TestReleaseGrabReadsTheHistory(t *testing.T) {
 	}
 }
 
-// The audits against a canned library whose defects are known: each finds
-// its own and nothing else, and audit_all reports each one's count.
+// The audits against a canned library whose defects are known: each finds its own and nothing else, and audit_all reports each one's count.
 func TestAuditsAgainstACannedLibrary(t *testing.T) {
 	t.Parallel()
 
@@ -662,7 +645,7 @@ func TestAuditsAgainstACannedLibrary(t *testing.T) {
 			"movieId": 5, "movie": map[string]any{"title": "Stub", "year": 2020}, "statusMessages": []any{map[string]any{"title": "Stub.2020.1080p", "messages": []any{"No files found are eligible for import"}}},
 		},
 	}})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	for audit, want := range map[string][]string{
 		"audit_year_mismatch":    {"Dune"},
@@ -721,8 +704,7 @@ func TestAuditsAgainstACannedLibrary(t *testing.T) {
 	}
 }
 
-// Renaming off, Radarr gives no new file names, and audit_naming says so
-// rather than reporting a clean library; folders are checked either way.
+// Renaming off, Radarr gives no new file names, and audit_naming says so rather than reporting a clean library; folders are checked either way.
 func TestAuditNaming(t *testing.T) {
 	t.Parallel()
 
@@ -735,7 +717,7 @@ func TestAuditNaming(t *testing.T) {
 		f.answer("GET /api/v3/rename", http.StatusOK, []any{map[string]any{"movieId": 1, "movieFileId": 100, "existingPath": "the.matrix.1999.mkv", "newPath": "The Matrix (1999) Bluray-1080p.mkv"}})
 		f.answer("GET /api/v3/movie/1/folder", http.StatusOK, map[string]any{"folder": "The Matrix (1999)"})
 		f.answer("GET /api/v3/movie/2/folder", http.StatusOK, map[string]any{"folder": "Dune (1984)"})
-		cs := session(t, f, Options{})
+		cs := session(t, f, Options{EnableWrite: true})
 
 		out := mustCall(t, cs, "audit_naming", nil)
 		found := rowsOf(out["findings"])
@@ -762,8 +744,7 @@ func TestAuditNaming(t *testing.T) {
 	}
 }
 
-// movie_add refuses a film the library already has, and a title that names
-// more than one film, naming what it found.
+// movie_add refuses a film the library already has, and a title that names more than one film, naming what it found.
 func TestMovieAddRefuses(t *testing.T) {
 	t.Parallel()
 
@@ -773,7 +754,7 @@ func TestMovieAddRefuses(t *testing.T) {
 	f.answer("GET /api/v3/movie/lookup", http.StatusOK, []any{
 		map[string]any{"title": "Dune", "year": 1984, "tmdbId": 841}, map[string]any{"title": "Dune", "year": 2021, "tmdbId": 438631},
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustFail(t, cs, "movie_add", map[string]any{"movie": "tmdb:10", "quality_profile": "HD-1080p"}, "Alien (1979) is already in the library as id 1")
 	mustFail(t, cs, "movie_add", map[string]any{"movie": "Dune", "quality_profile": "HD-1080p"}, `"Dune" names 2 films; add one by tmdb:<id>`)
@@ -792,7 +773,7 @@ func TestMovieAddWaitsForRefresh(t *testing.T) {
 	f.answer("GET /api/v3/movie/lookup/tmdb", http.StatusOK, map[string]any{"title": "Heat", "year": 1995, "tmdbId": 949})
 	f.answer("POST /api/v3/movie", http.StatusCreated, map[string]any{"id": 2, "title": "Heat", "year": 1995, "tmdbId": 949})
 	f.answer("GET /api/v3/command", http.StatusOK, []any{map[string]any{"id": 5, "name": "RefreshMovie", "status": "completed", "body": map[string]any{"movieIds": []int{2}}}})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out, errText := run(t, cs, "movie_add", map[string]any{"movie": "tmdb:949", "quality_profile": "HD-1080p"})
 	if errText != "" {
@@ -806,8 +787,7 @@ func TestMovieAddWaitsForRefresh(t *testing.T) {
 	}
 }
 
-// An unlimited size is a null, which the model leaves out when the maximum
-// is set to 0.
+// An unlimited size is a null, which the model leaves out when the maximum is set to 0.
 func TestQualityDefinitionEdit(t *testing.T) {
 	t.Parallel()
 
@@ -817,7 +797,7 @@ func TestQualityDefinitionEdit(t *testing.T) {
 	f.answer("GET /api/v3/qualitydefinition", http.StatusOK, []any{def})
 	f.answer("GET /api/v3/qualitydefinition/20", http.StatusOK, def)
 	f.answer("PUT /api/v3/qualitydefinition/20", http.StatusAccepted, def)
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustCall(t, cs, "qualitydefinition_edit", map[string]any{"quality": "webdl-1080p", "min_size": 1.5, "max_size": 0})
 	put := f.requests(http.MethodPut, "/api/v3/qualitydefinition/20")
@@ -828,15 +808,14 @@ func TestQualityDefinitionEdit(t *testing.T) {
 	mustFail(t, cs, "qualitydefinition_edit", map[string]any{"quality": "WEBDL-1080p"}, "nothing to change")
 }
 
-// The movie editor changes only what it is sent, and each tag operation is
-// a call of its own.
+// The movie editor changes only what it is sent, and each tag operation is a call of its own.
 func TestMovieEditSendsOnlyWhatChanges(t *testing.T) {
 	t.Parallel()
 
 	f := newFakeRadarr(t)
 	f.library(movie(1, "Alien", 1979, "Bluray-1080p", "1920x1080", "1:57:00"))
 	f.answer("PUT /api/v3/movie/editor", http.StatusAccepted, []any{})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustCall(t, cs, "movie_edit", map[string]any{"movie": "Alien", "monitored": false, "add_tags": []any{"4k"}})
 	puts := f.requests(http.MethodPut, "/api/v3/movie/editor")
@@ -853,9 +832,8 @@ func TestMovieEditSendsOnlyWhatChanges(t *testing.T) {
 	mustFail(t, cs, "movie_edit", map[string]any{"movie": "Alien", "quality_profile": "Ultra"}, `no quality profile "Ultra"; the profiles are HD-1080p (4)`)
 }
 
-// Radarr refuses to delete a tag anything carries, so tag_delete takes it
-// off the films first and deletes it after; a tag a setting uses (an
-// indexer here) is refused with what uses it, and nothing is sent.
+// Radarr refuses to delete a tag anything carries, so tag_delete takes it off the films first and deletes it after; a tag a setting uses (an indexer
+// here) is refused with what uses it, and nothing is sent.
 func TestTagDelete(t *testing.T) {
 	t.Parallel()
 
@@ -867,7 +845,7 @@ func TestTagDelete(t *testing.T) {
 	})
 	f.answer("PUT /api/v3/movie/editor", http.StatusAccepted, []any{})
 	f.answer("DELETE /api/v3/tag/1", http.StatusOK, nil)
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	out := mustCall(t, cs, "tag_delete", map[string]any{"tag": "4K"})
 	if out["label"] != "4k" || out["movies"] != 2.0 {
@@ -885,8 +863,7 @@ func TestTagDelete(t *testing.T) {
 	}
 }
 
-// A label Radarr would refuse (anything but a-z, 0-9 and -) is refused
-// before it is sent, with what Radarr allows.
+// A label Radarr would refuse (anything but a-z, 0-9 and -) is refused before it is sent, with what Radarr allows.
 func TestTagLabels(t *testing.T) {
 	t.Parallel()
 
@@ -904,7 +881,7 @@ func TestTagLabels(t *testing.T) {
 	f := newFakeRadarr(t)
 	f.library()
 	f.answer("GET /api/v3/tag/detail", http.StatusOK, []any{map[string]any{"id": 1, "label": "4k"}, map[string]any{"id": 2, "label": "uhd"}})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 	mustFail(t, cs, "tag_create", map[string]any{"label": "two words"}, "Radarr allows only a-z, 0-9 and -")
 	mustFail(t, cs, "tag_rename", map[string]any{"tag": "4k", "label": "UHD"}, `tag "uhd" already exists (id 2)`)
 	if n := len(f.requests(http.MethodPost, "/api/v3/tag")) + len(f.requests(http.MethodPut, "/api/v3/tag/1")); n != 0 {
@@ -912,8 +889,7 @@ func TestTagLabels(t *testing.T) {
 	}
 }
 
-// Two calls tagging films with a new label at once both find it missing and
-// both create it; Radarr refuses the second with a 409. The loser uses the
+// Two calls tagging films with a new label at once both find it missing and both create it; Radarr refuses the second with a 409. The loser uses the
 // tag the winner made rather than failing.
 func TestTagCreatedByAnotherCall(t *testing.T) {
 	t.Parallel()
@@ -931,7 +907,7 @@ func TestTagCreatedByAnotherCall(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(tags)
 	})
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustCall(t, cs, "movie_edit", map[string]any{"movie": "Alien", "add_tags": []any{"At-Once"}})
 	puts := f.requests(http.MethodPut, "/api/v3/movie/editor")
@@ -940,9 +916,8 @@ func TestTagCreatedByAnotherCall(t *testing.T) {
 	}
 }
 
-// Radarr answers a delete of an exclusion that is not there with a 200, so
-// exclusion_remove checks the ids first and says which are not there,
-// rather than reporting them removed.
+// Radarr answers a delete of an exclusion that is not there with a 200, so exclusion_remove checks the ids first and says which are not there, rather
+// than reporting them removed.
 func TestExclusionRemoveChecksIDs(t *testing.T) {
 	t.Parallel()
 
@@ -952,7 +927,7 @@ func TestExclusionRemoveChecksIDs(t *testing.T) {
 		map[string]any{"id": 7, "tmdbId": 17431, "movieTitle": "Moon", "movieYear": 2009},
 	}})
 	f.answer("DELETE /api/v3/exclusions/7", http.StatusOK, nil)
-	cs := session(t, f, Options{})
+	cs := session(t, f, Options{EnableWrite: true})
 
 	mustFail(t, cs, "exclusion_remove", map[string]any{"ids": []any{7, 99}}, "no exclusion 99; exclusion_list lists them")
 	if n := len(f.requests(http.MethodDelete, "/api/v3/exclusions/7")); n != 0 {
@@ -1011,8 +986,8 @@ func TestCallsAtOnceShareOneReadOfTheLibrary(t *testing.T) {
 	}
 }
 
-// Radarr refusing a film because its own fetch of the film's collection is saving the same details is tried again, and goes in; any other
-// refusal is not.
+// Radarr refusing a film because its own fetch of the film's collection is saving the same details is tried again, and goes in; any other refusal is
+// not.
 func TestAddingAFilmGetsPastRadarrsClashWithItself(t *testing.T) {
 	t.Parallel()
 
@@ -1054,16 +1029,17 @@ func TestAddingAFilmGetsPastRadarrsClashWithItself(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := addMovie(t.Context(), c, &radarr.MovieResource{Title: "Alien", Year: 1979, TmdbId: 348}); err == nil {
+	_, err = addMovie(t.Context(), c, &radarr.MovieResource{Title: "Alien", Year: 1979, TmdbId: 348})
+	if err == nil {
 		t.Error("a film already held was added")
 	}
 	if got := len(held.requests(http.MethodPost, "/api/v3/movie")); got != 1 {
-		t.Errorf("a refusal for good was tried %d times, want once", got)
+		t.Errorf("a refusal for good was tried %d times, want once: %v", got, err)
 	}
 }
 
-// A root folder is flagged when Radarr cannot reach it, when it has less free than Radarr keeps free for imports, and when its disk is
-// under the share free asked for; one with room is not.
+// A root folder is flagged when Radarr cannot reach it, when it has less free than Radarr keeps free for imports, and when its disk is under the
+// share free asked for; one with room is not.
 func TestDiskSpaceAudit(t *testing.T) {
 	t.Parallel()
 

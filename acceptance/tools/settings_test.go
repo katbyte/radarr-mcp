@@ -19,8 +19,7 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// settingsRaw reads a Radarr resource as the JSON Radarr sends, through the
-// base client rather than a generated model, so a comparison sees every
+// settingsRaw reads a Radarr resource as the JSON Radarr sends, through the base client rather than a generated model, so a comparison sees every
 // field - including any a round trip through a model would drop.
 func settingsRaw(t *testing.T, path string) any {
 	t.Helper()
@@ -41,8 +40,7 @@ func settingsRaw(t *testing.T, path string) any {
 	return v
 }
 
-// settingsPut sends a raw JSON body with PUT, for the few edits no tool makes
-// (a custom format's score in a profile).
+// settingsPut sends a raw JSON body with PUT, for the few edits no tool makes (a custom format's score in a profile).
 func settingsPut(t *testing.T, path string, body any) {
 	t.Helper()
 
@@ -60,8 +58,7 @@ func settingsPut(t *testing.T, path string, body any) {
 	}
 }
 
-// settingsUnchanged fails when a resource's JSON is not what it was before a
-// test changed and restored it.
+// settingsUnchanged fails when a resource's JSON is not what it was before a test changed and restored it.
 func settingsUnchanged(t *testing.T, path string, before any) {
 	t.Helper()
 
@@ -83,10 +80,8 @@ func settingsTag(t *testing.T, label string) map[string]any {
 	return nil
 }
 
-// A tag's life: created, carried by films, renamed with the films keeping
-// it, and deleted - which takes it off the films first, since Radarr itself
-// refuses to delete a tag anything still carries. Labels Radarr would refuse
-// are refused before they reach it.
+// A tag's life: created, carried by films, renamed with the films keeping it, and deleted - which takes it off the films first, since Radarr itself
+// refuses to delete a tag anything still carries. Labels Radarr would refuse are refused before they reach it.
 func TestTags(t *testing.T) {
 	const label, renamed = "acceptance-settings", "acceptance-settings-renamed"
 	alien, aliens := movieID(t, "Alien", 1979), movieID(t, "Aliens", 1986)
@@ -154,8 +149,7 @@ func TestTags(t *testing.T) {
 	}
 }
 
-// A tag an indexer is limited by is not deleted: that would quietly change
-// which films the indexer serves. tag_delete says what still uses it.
+// A tag an indexer is limited by is not deleted: that would quietly change which films the indexer serves. tag_delete says what still uses it.
 func TestTagDeleteRefusesATagInUse(t *testing.T) {
 	const label = "acceptance-limited"
 	created := suite.Call(t, "tag_create", map[string]any{"label": label})
@@ -177,8 +171,7 @@ func TestTagDeleteRefusesATagInUse(t *testing.T) {
 	}
 }
 
-// rootfolder_list counts the films in each root folder and the folders in
-// it no film is in; rootfolder_add and rootfolder_delete add and remove one
+// rootfolder_list counts the films in each root folder and the folders in it no film is in; rootfolder_add and rootfolder_delete add and remove one
 // without touching what is on disk.
 func TestRootFolders(t *testing.T) {
 	want := map[string]int{}
@@ -243,10 +236,8 @@ func TestRootFolders(t *testing.T) {
 	}
 }
 
-// qualityprofile_list shows each profile's qualities best first, its cutoff
-// and how many films are on it; qualityprofile_edit changes a profile and
-// is restored exactly - the round trip through the generated model keeps
-// every field Radarr sent.
+// qualityprofile_list shows each profile's qualities best first, its cutoff and how many films are on it; qualityprofile_edit changes a profile and
+// is restored exactly - the round trip through the generated model keeps every field Radarr sent.
 func TestQualityProfiles(t *testing.T) {
 	films := map[string]int{}
 	for _, f := range fixtures() {
@@ -307,8 +298,7 @@ func TestQualityProfiles(t *testing.T) {
 	}
 }
 
-// qualitydefinition_list gives each quality's size limits, with an unlimited
-// maximum left out rather than shown as zero; qualitydefinition_edit sets
+// qualitydefinition_list gives each quality's size limits, with an unlimited maximum left out rather than shown as zero; qualitydefinition_edit sets
 // them, and a maximum of 0 is unlimited.
 func TestQualityDefinitions(t *testing.T) {
 	defs := acctest.Rows(t, suite.Call(t, "qualitydefinition_list", nil)["definitions"], "definitions")
@@ -357,9 +347,8 @@ func TestQualityDefinitions(t *testing.T) {
 	}
 }
 
-// customformat_list shows what each custom format matches and the score each
-// profile gives it. Radarr ships none, so the test adds one, scores it in a
-// profile, and removes it - after which the profile is what it was.
+// customformat_list shows what each custom format matches and the score each profile gives it. Radarr ships none, so the test adds one, scores it in
+// a profile, and removes it - after which the profile is what it was.
 func TestCustomFormats(t *testing.T) {
 	if formats := acctest.Rows(t, suite.Call(t, "customformat_list", nil)["formats"], "formats"); len(formats) != 0 {
 		t.Fatalf("custom formats before the test = %v, want Radarr's none", formats)
@@ -415,12 +404,9 @@ func TestCustomFormats(t *testing.T) {
 	}
 }
 
-// settingsIndexer adds a Newznab indexer at baseURL with key and returns its
-// id. Radarr tests an enabled indexer before saving it, and refuses one it
-// cannot reach even with forceSave (which only waives warnings), so an
-// indexer meant to fail is either added disabled or broken after it is
-// added. An enabled one here is used only for interactive search, so
-// nothing else in the suite ever asks it.
+// settingsIndexer adds a Newznab indexer at baseURL with key and returns its id. Radarr tests an enabled indexer before saving it, and refuses one it
+// cannot reach even with forceSave (which only waives warnings), so an indexer meant to fail is either added disabled or broken after it is added. An
+// enabled one here is used only for interactive search, so nothing else in the suite ever asks it.
 func settingsIndexer(t *testing.T, name, baseURL, key string, enabled bool, tags []radarr.TagID) radarr.IndexerID {
 	t.Helper()
 
@@ -436,9 +422,8 @@ func settingsIndexer(t *testing.T, name, baseURL, key string, enabled bool, tags
 	return res.Answer.Id
 }
 
-// indexer_list and downloadclient_list show what the harness added;
-// indexer_test and downloadclient_test pass the working ones and say what
-// is wrong with a broken one, whether all are tested or one by name.
+// indexer_list and downloadclient_list show what the harness added; indexer_test and downloadclient_test pass the working ones and say what is wrong
+// with a broken one, whether all are tested or one by name.
 func TestProviders(t *testing.T) {
 	indexers := acctest.Rows(t, suite.Call(t, "indexer_list", nil)["indexers"], "indexers")
 	if len(indexers) != 1 {
@@ -471,9 +456,8 @@ func TestProviders(t *testing.T) {
 		}
 	}
 
-	// a broken one of each, broken the way they break in life: an indexer
-	// that went away after it was added (a second fake indexer, stopped),
-	// and a blackhole whose folders were deleted
+	// a broken one of each, broken the way they break in life: an indexer that went away after it was added (a second fake indexer, stopped), and a
+	// blackhole whose folders were deleted
 	gone, err := newznab.New(newznab.Options{Addr: ":0", PublicHost: testenv.Host(), Sites: []newznab.Site{{Name: indexerName, APIKey: indexerKey, Releases: []newznab.Release{background}}}})
 	if err != nil {
 		t.Fatal(err)
@@ -534,15 +518,13 @@ func TestProviders(t *testing.T) {
 	}
 }
 
-// naming_get reads how Radarr names files and folders, with its examples;
-// naming_edit changes it, the examples follow, and it is restored exactly.
-// A pattern Radarr refuses is refused, and changes nothing.
+// naming_get reads how Radarr names files and folders, with its examples; naming_edit changes it, the examples follow, and it is restored exactly. A
+// pattern Radarr refuses is refused, and changes nothing.
 func TestNaming(t *testing.T) {
 	const path = "/api/v3/config/naming"
 	before := settingsRaw(t, path)
 	out := suite.Call(t, "naming_get", nil)
-	// Radarr's example film is "The Movie: Title", so the examples show what
-	// the colon becomes
+	// Radarr's example film is "The Movie: Title", so the examples show what the colon becomes
 	if !acctest.IsBool(out["rename_movies"], false) || acctest.Str(out["colon_replacement"]) != "smart" || acctest.Str(out["standard_movie_format"]) != "{Movie Title} ({Release Year}) {Quality Full}" ||
 		acctest.Str(out["movie_folder_format"]) != "{Movie Title} ({Release Year})" || acctest.Str(out["example_file"]) != "The Movie - Title (2010) Bluray-1080p Proper" ||
 		acctest.Str(out["example_folder"]) != "The Movie - Title (2010)" {

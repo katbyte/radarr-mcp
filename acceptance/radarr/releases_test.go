@@ -15,15 +15,11 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// The download flow, end to end: the fake indexer offers a release, Radarr
-// finds it in a search and grabs it into the Usenet Blackhole, the grab
-// shows in the history and is announced to the webhook, and marking it
-// failed blocklists it. A delay profile holds a search's releases pending in
-// the queue until they are grabbed from it, and what appears in the
-// blackhole's watch folder is in the queue until it is removed.
+// The download flow, end to end: the fake indexer offers a release, Radarr finds it in a search and grabs it into the Usenet Blackhole, the grab
+// shows in the history and is announced to the webhook, and marking it failed blocklists it. A delay profile holds a search's releases pending in the
+// queue until they are grabbed from it, and what appears in the blackhole's watch folder is in the queue until it is removed.
 
-// dune2 has no folder on disk: a second missing film, for the pending
-// releases.
+// dune2 has no folder on disk: a second missing film, for the pending releases.
 var dune2 = filmFixture{"Dune: Part Two", 2024, 693134, messyRoot + "/Dune - Part Two (2024)", ""}
 
 // release is a release of a film, as big as a Blu-ray rip.
@@ -31,8 +27,7 @@ func release(title string, f *radarr.MovieResource) newznab.Release {
 	return newznab.Release{Category: newznab.CategoryMoviesHD, Title: title, TMDBID: int(f.TmdbId), IMDBID: f.ImdbId, Size: 8 << 30}
 }
 
-// nzb waits for the blackhole to have written a release's .nzb, and removes
-// it when the test ends.
+// nzb waits for the blackhole to have written a release's .nzb, and removes it when the test ends.
 func nzb(t *testing.T, title string) {
 	t.Helper()
 
@@ -51,8 +46,7 @@ func TestReleases(t *testing.T) {
 		t.Fatal("Alien³ has a file: the grabs would be rejected")
 	}
 
-	// a failed download is not searched for again while the test runs,
-	// which offers each release itself
+	// a failed download is not searched for again while the test runs, which offers each release itself
 	dc := must(must(sdk.GetConfigDownloadClient(ctx)).Record())
 	noRetry := dc
 	noRetry.AutoRedownloadFailed = new(false)
@@ -65,8 +59,7 @@ func TestReleases(t *testing.T) {
 		return sdk.DeleteNotificationById(ctx, hook.Id)
 	})
 
-	// grabAndFail grabs a release from an interactive search, marks the
-	// grab failed, and answers the blocklist entry that makes
+	// grabAndFail grabs a release from an interactive search, marks the grab failed, and answers the blocklist entry that makes
 	grabAndFail := func(t *testing.T, title string) radarr.BlocklistResource {
 		t.Helper()
 
@@ -75,8 +68,7 @@ func TestReleases(t *testing.T) {
 		}
 		t.Cleanup(func() { indexer.Withdraw(title) })
 
-		// an interactive search answers every release with Radarr's
-		// decision on it
+		// an interactive search answers every release with Radarr's decision on it
 		releases := must(sdk.GetRelease(ctx, a3.Id)).Answer
 		i := slices.IndexFunc(releases, func(r radarr.ReleaseResource) bool { return r.Title == title })
 		if i < 0 {
@@ -87,9 +79,8 @@ func TestReleases(t *testing.T) {
 			t.Fatalf("%s was rejected: %v", title, found.Rejections)
 		}
 
-		// a grab names the release by the search's guid and indexer, and
-		// answers what it was sent: the guid and the indexer, not the
-		// release it grabbed
+		// a grab names the release by the search's guid and indexer, and answers what it was sent: the guid and the indexer, not the release it
+		// grabbed
 		grabbed := must(sdk.PostRelease(ctx, radarr.ReleaseResource{Guid: found.Guid, IndexerId: found.IndexerId})).Answer
 		if grabbed.Guid != found.Guid || grabbed.IndexerId != found.IndexerId || grabbed.Title != "" {
 			t.Errorf("the grab answered %q from %d, titled %q", grabbed.Guid, grabbed.IndexerId, grabbed.Title)
@@ -157,9 +148,8 @@ func TestReleases(t *testing.T) {
 	})
 
 	t.Run("pending", func(t *testing.T) {
-		// a delay profile holds a usenet release for ten hours after it is
-		// posted, for the films with its tag - when the RSS sync finds it: a
-		// search someone asked for ignores delays
+		// a delay profile holds a usenet release for ten hours after it is posted, for the films with its tag - when the RSS sync finds it: a search
+		// someone asked for ignores delays
 		tag := must(sdk.PostTag(ctx, radarr.TagResource{Label: "sdk-pending"})).Answer
 		removeAfter(ctx, t, "the tag", func(ctx context.Context) (radarr.DeleteTagByIdResponse, error) {
 			return sdk.DeleteTagById(ctx, tag.Id)
@@ -206,8 +196,7 @@ func TestReleases(t *testing.T) {
 			t.Fatalf("the RSS sync left %d releases pending, want 2", len(pending))
 		}
 
-		// a pending release is grabbed from the queue, one or several at a
-		// time
+		// a pending release is grabbed from the queue, one or several at a time
 		must(sdk.PostQueueGrabById(ctx, pending[a3.Id].Id))
 		nzb(t, titles[a3.Id])
 		must(sdk.PostQueueGrabBulk(ctx, radarr.QueueBulkResource{Ids: []int{pending[d2.Id].Id}}))
@@ -220,8 +209,7 @@ func TestReleases(t *testing.T) {
 	})
 
 	t.Run("queue", func(t *testing.T) {
-		// what appears in the blackhole's watch folder is a download, in the
-		// queue whether or not it is a film Radarr knows: these are not
+		// what appears in the blackhole's watch folder is a download, in the queue whether or not it is a film Radarr knows: these are not
 		names := []string{"sdk-queue-one", "sdk-queue-two"}
 		for _, name := range names {
 			copyFile(t, alien.Path+"/"+alien.File, watchFolder+"/"+name+"/"+name+".mkv")
@@ -262,10 +250,8 @@ func TestReleases(t *testing.T) {
 	})
 
 	t.Run("push", func(t *testing.T) {
-		// a release pushed from elsewhere, the way Prowlarr pushes one,
-		// gets the decision a search would give it: Alien has a file that
-		// meets its profile's cutoff, so this one is rejected and nothing is
-		// grabbed
+		// a release pushed from elsewhere, the way Prowlarr pushes one, gets the decision a search would give it: Alien has a file that meets its
+		// profile's cutoff, so this one is rejected and nothing is grabbed
 		const title = "Alien.1979.1080p.BluRay.x264-PUSH"
 		pushed := must(sdk.PostReleasePush(ctx, radarr.ReleaseResource{
 			Title: title, Protocol: radarr.DownloadProtocolUsenet, Size: 8 << 30,

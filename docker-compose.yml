@@ -30,8 +30,9 @@ services:
     environment:
       - "TZ=America/Vancouver"
       - "RADARR_SERVER=http://nas:7878"
+      - "RADARR_ALLOW_HTTP_FOR=nas:7878" # nas is plain http on the network: allow it there and nowhere else; drop this for an https address
       - "RADARR_LISTEN=:8080"
       - "RADARR_LOG=INFO"
       # - "RADARR_TOOLSETS=curation"  # the audits and everything that fixes what they find; default core
-      # - "RADARR_READ_ONLY=true"     # only register tools that never change server state
-      # - "RADARR_ENABLE_DELETE=true" # opt in to movie_delete, moviefile_delete and the other deletes
+      # - "RADARR_ENABLE_WRITE=true"  # register the tools that change something; without it every tool only reads
+      # - "RADARR_ENABLE_DELETE=true" # opt in to movie_delete, moviefile_delete and the other deletes; needs RADARR_ENABLE_WRITE

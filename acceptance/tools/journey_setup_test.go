@@ -16,16 +16,11 @@ import (
 	"github.com/katbyte/radarr-mcp/lib/testenv"
 )
 
-// The one journey from nothing to nothing: a Radarr set up with the tools
-// alone, in the order a person would do it - a tag, a profile, a format, the
-// rules, an indexer, a download client, a root folder - then used: a folder
-// already on disk is found by the audits and taken in, a film with no file is
-// searched for, grabbed through the new indexer into the new client,
-// downloaded and imported, and the one thing wrong with what came in is
-// found by the audits and fixed. Then every piece is deleted, in the order
-// that lets it go, and Radarr is as it was recorded before the journey.
-// Every audit's count is checked against the recording as well: nothing the
-// journey made may be left for an audit to find.
+// The one journey from nothing to nothing: a Radarr set up with the tools alone, in the order a person would do it - a tag, a profile, a format, the
+// rules, an indexer, a download client, a root folder - then used: a folder already on disk is found by the audits and taken in, a film with no file
+// is searched for, grabbed through the new indexer into the new client, downloaded and imported, and the one thing wrong with what came in is found
+// by the audits and fixed. Then every piece is deleted, in the order that lets it go, and Radarr is as it was recorded before the journey. Every
+// audit's count is checked against the recording as well: nothing the journey made may be left for an audit to find.
 
 const (
 	journeyRoot   = "/media/journey"
@@ -34,8 +29,7 @@ const (
 	journeyFile   = journeyFolder + "/Primer (2004) Bluray-1080p.mkv"
 )
 
-// recorded is the state of Radarr the journey must leave as it found it:
-// everything it is set up with, its films and its backups, each as the tools
+// recorded is the state of Radarr the journey must leave as it found it: everything it is set up with, its films and its backups, each as the tools
 // list it. A root folder's free space is left out, as the disk is shared.
 func recorded(t *testing.T) (state string, audits map[string]int) {
 	t.Helper()
@@ -348,8 +342,7 @@ func TestJourneyFromNothingToNothing(t *testing.T) {
 	}
 }
 
-// mustInvokeOf calls a tool for a clean-up, which has no test to fail: what
-// it cannot read it treats as nothing.
+// mustInvokeOf calls a tool for a clean-up, which has no test to fail: what it cannot read it treats as nothing.
 func mustInvokeOf(name string, args map[string]any) map[string]any {
 	out, err := suite.Invoke(name, args)
 	if err != nil || out == nil {

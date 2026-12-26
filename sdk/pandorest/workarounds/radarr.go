@@ -11,12 +11,9 @@ import (
 	"github.com/katbyte/pandorest/openapi"
 )
 
-// The Radarr document is the one Radarr's own repository carries at
-// src/Radarr.Api.V3/openapi.json, written by Swashbuckle from the
-// controllers. Swashbuckle can only describe what a controller's signature
-// says, so every action that returns object or IActionResult comes out with
-// an empty 200. What follows was found by the SDK suite against the
-// server itself.
+// The Radarr document is the one Radarr's own repository carries at src/Radarr.Api.V3/openapi.json, written by Swashbuckle from the controllers.
+// Swashbuckle can only describe what a controller's signature says, so every action that returns object or IActionResult comes out with an empty 200.
+// What follows was found by the SDK suite against the server itself.
 
 const radarr = Service
 
@@ -28,8 +25,7 @@ var radarrUIRoutes = pandorest.NotAPI(pandorest.About{
 	Bug: "the document includes the routes that serve the web interface (its pages, their files, the sign-in form), which answer a browser rather than anything an API client reads",
 }, "/", "/{path}", "/content/{path}", "/login", "/logout")
 
-// radarrUndeclaredResponses declares what the GETs without a response schema
-// answer.
+// radarrUndeclaredResponses declares what the GETs without a response schema answer.
 var radarrUndeclaredResponses = pandorest.UndeclaredAnswers(pandorest.About{
 	Name: "radarr-undeclared-responses", Service: radarr,
 	Bug: "the GETs whose controllers return object or IActionResult declare a 200 with no content, so nothing says whether they answer JSON (and in what shape) or a file",
@@ -56,12 +52,9 @@ var radarrUndeclaredResponses = pandorest.UndeclaredAnswers(pandorest.About{
 	"GET /feed/v3/calendar/radarr.ics":            pandorest.File("text/calendar"),
 })
 
-// radarrCommandBody makes POST /api/v3/command take any command. Radarr
-// reads the body's name, finds the command class of that name and
-// deserialises the body into it, so a RefreshMovie carries movieIds and a
-// ManualImport carries files and importMode; CommandResource, which the
-// document names, has none of those fields, and a typed body would drop
-// them on the way out.
+// radarrCommandBody makes POST /api/v3/command take any command. Radarr reads the body's name, finds the command class of that name and deserialises
+// the body into it, so a RefreshMovie carries movieIds and a ManualImport carries files and importMode; CommandResource, which the document names,
+// has none of those fields, and a typed body would drop them on the way out.
 type radarrCommandBody struct{}
 
 func (radarrCommandBody) Name() string    { return "radarr-command-body" }
@@ -93,8 +86,8 @@ func (radarrCommandBody) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// radarrCommands names the commands the tools and suites queue, with the fields each reads, so each has a method of its own and one that
-// waits for it to finish. Radarr has more; one not named here is still queued through PostCommand by name.
+// radarrCommands names the commands the tools and suites queue, with the fields each reads, so each has a method of its own and one that waits for it
+// to finish. Radarr has more; one not named here is still queued through PostCommand by name.
 var radarrCommands = pandorest.Commands(pandorest.About{
 	Name: "radarr-commands", Service: radarr,
 	Bug: "POST /api/v3/command takes any command by name and the document declares none of them, nor the fields each reads",
@@ -139,8 +132,7 @@ func number() *openapi.Schema { return &openapi.Schema{Type: openapi.TypeInteger
 
 func numbers() *openapi.Schema { return &openapi.Schema{Type: openapi.TypeArray, Items: number()} }
 
-// each is every path with its method, as a ready-made workaround names an
-// operation.
+// each is every path with its method, as a ready-made workaround names an operation.
 func each(method string, paths ...string) []string {
 	targets := make([]string, 0, len(paths))
 	for _, path := range paths {
@@ -150,11 +142,8 @@ func each(method string, paths ...string) []string {
 	return targets
 }
 
-// radarrStatuses declares the statuses the writes answer. Radarr's REST
-// controllers answer a create with 201 Created and an update with 202
-// Accepted, both carrying the resource, but the document says 200 for all of
-// them, so every create and update would come back as an undocumented
-// status.
+// radarrStatuses declares the statuses the writes answer. Radarr's REST controllers answer a create with 201 Created and an update with 202 Accepted,
+// both carrying the resource, but the document says 200 for all of them, so every create and update would come back as an undocumented status.
 var radarrStatuses = pandorest.WrongStatus(pandorest.About{
 	Name: "radarr-statuses", Service: radarr,
 	Bug: "every create is documented as 200 but answers 201 Created, and every update (the bulk and editor ones too) as 200 but answers 202 Accepted",
@@ -219,17 +208,14 @@ var radarrStatuses = pandorest.WrongStatus(pandorest.About{
 	),
 })
 
-// radarrUndeclaredFields adds the fields Radarr sends that its document does
-// not declare: the document was written before them, and a model without
-// them drops what the server says, and sends a resource back without them.
-// The read sweep's strict decode finds each one.
+// radarrUndeclaredFields adds the fields Radarr sends that its document does not declare: the document was written before them, and a model without
+// them drops what the server says, and sends a resource back without them. The read sweep's strict decode finds each one.
 var radarrUndeclaredFields = pandorest.UndeclaredProperties(pandorest.About{
 	Name: "radarr-undeclared-fields", Service: radarr,
 	Bug: "the server sends fields the document does not declare: allowedHosts and trustedNetworks on the host config, isContainerized on the system status, movieFileQualities on a film's statistics, isExcluded on a film a lookup finds",
 }, map[string]map[string]*openapi.Schema{
-	// the hosts Radarr answers on, and the networks it trusts as local,
-	// comma-separated; Radarr 6 refuses a host config without allowed hosts
-	// unless authentication is required everywhere
+	// the hosts Radarr answers on, and the networks it trusts as local, comma-separated; Radarr 6 refuses a host config without allowed hosts unless
+	// authentication is required everywhere
 	"HostConfigResource": {
 		"allowedHosts":    {Type: openapi.TypeString, Nullable: true},
 		"trustedNetworks": {Type: openapi.TypeString, Nullable: true},
@@ -248,10 +234,8 @@ var radarrUndeclaredFields = pandorest.UndeclaredProperties(pandorest.About{
 	},
 })
 
-// radarrCommandResourceBody makes a command's body raw JSON. Like the body a
-// command is started with (radarrCommandBody), the body a command is read
-// back with is the command's own class, carrying the fields that command
-// reads - movieIds, movieId, isNewMovie, files - none of which the Command
+// radarrCommandResourceBody makes a command's body raw JSON. Like the body a command is started with (radarrCommandBody), the body a command is read
+// back with is the command's own class, carrying the fields that command reads - movieIds, movieId, isNewMovie, files - none of which the Command
 // schema the document names has.
 type radarrCommandResourceBody struct{}
 
@@ -274,8 +258,7 @@ func (radarrCommandResourceBody) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// radarrRequiredParameters marks the query parameters Radarr cannot answer
-// without. The document declares every query parameter optional, and these
+// radarrRequiredParameters marks the query parameters Radarr cannot answer without. The document declares every query parameter optional, and these
 // answer 400, 500 or 503 (or, for parse, an empty 204) when one is left out.
 type radarrRequiredParameters struct{}
 
@@ -316,20 +299,15 @@ func (radarrRequiredParameters) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// radarrWriteResponses declares what the writes that declare no content
-// answer. Most are the controllers that return object: the editors and bulk
-// edits answer what they changed, a grab the release it grabbed, a test of
-// every provider one result each, and a provider action whatever that
+// radarrWriteResponses declares what the writes that declare no content answer. Most are the controllers that return object: the editors and bulk
+// edits answer what they changed, a grab the release it grabbed, a test of every provider one result each, and a provider action whatever that
 // provider's action returns (null for an action it does not have).
 //
-// Two things about it are not ready-made, so it is one written by hand
-// around the one that is: a test of every provider answers a schema the
-// document does not have, which is added first, and answers the same list
-// with 400 when any of them fails, which is declared after.
+// Two things about it are not ready-made, so it is one written by hand around the one that is: a test of every provider answers a schema the document
+// does not have, which is added first, and answers the same list with 400 when any of them fails, which is declared after.
 type radarrWriteResponses struct{}
 
-// providerTestAllResult is Radarr's ProviderTestAllResult: a provider's id,
-// and what failed when it was tested. The failures are FluentValidation's
+// providerTestAllResult is Radarr's ProviderTestAllResult: a provider's id, and what failed when it was tested. The failures are FluentValidation's
 // own, with a severity rather than the isWarning a single test's carry.
 const providerTestAllResult = "ProviderTestAllResult"
 
@@ -343,8 +321,7 @@ var radarrWriteAnswers = pandorest.UndeclaredAnswers(pandorest.About{Name: radar
 	"POST /api/v3/metadata/action/{name}":       pandorest.JSON(),
 	"POST /api/v3/notification/action/{name}":   pandorest.JSON(),
 
-	// a test of every provider answers 400 Bad Request, with the same
-	// list, when any of them fails
+	// a test of every provider answers 400 Bad Request, with the same list, when any of them fails
 	"POST /api/v3/downloadclient/testall": pandorest.ListOf(providerTestAllResult),
 	"POST /api/v3/importlist/testall":     pandorest.ListOf(providerTestAllResult),
 	"POST /api/v3/indexer/testall":        pandorest.ListOf(providerTestAllResult),
@@ -412,8 +389,7 @@ func (radarrWriteResponses) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// radarrBulkResponses makes the bulk provider edits answer lists. Each
-// declares the one resource the single edit answers, but a bulk edit answers
+// radarrBulkResponses makes the bulk provider edits answer lists. Each declares the one resource the single edit answers, but a bulk edit answers
 // every provider it changed.
 var radarrBulkResponses = pandorest.WrongAnswers(pandorest.About{
 	Name: "radarr-bulk-responses", Service: radarr,
@@ -425,22 +401,15 @@ var radarrBulkResponses = pandorest.WrongAnswers(pandorest.About{
 	"PUT /api/v3/indexer/bulk":        {Declared: pandorest.Model("IndexerResource"), Answers: pandorest.ListOf("IndexerResource")},
 })
 
-// radarrHostRequired marks the host settings Radarr cannot save without.
-// The host settings are saved field by field into config.xml, and Radarr
-// compares each value it is sent with the one it has by calling ToString on
-// it: a field sent as null (or left out, which is the same thing) crashes
-// the save with a NullReferenceException, and a few more fail validation.
-// The document calls them all optional and nullable, and the models leave
-// an empty string out, so the settings Radarr starts with - no URL base, no
-// certificate - could never be sent back.
+// radarrHostRequired marks the host settings Radarr cannot save without. The host settings are saved field by field into config.xml, and Radarr
+// compares each value it is sent with the one it has by calling ToString on it: a field sent as null (or left out, which is the same thing) crashes
+// the save with a NullReferenceException, and a few more fail validation. The document calls them all optional and nullable, and the models leave an
+// empty string out, so the settings Radarr starts with - no URL base, no certificate - could never be sent back.
 type radarrHostRequired struct{}
 
-// radarrHostFields are the host settings that must be sent: without one,
-// Radarr answers 500 (consoleLogLevel, instanceName, logLevel,
-// sslCertPassword, sslCertPath, updateScriptPath, urlBase) or 400
-// (allowedHosts, bindAddress, branch). allowedHosts is one the document does
-// not declare at all (radarrUndeclaredFields); a required list may name it
-// either way.
+// radarrHostFields are the host settings that must be sent: without one, Radarr answers 500 (consoleLogLevel, instanceName, logLevel,
+// sslCertPassword, sslCertPath, updateScriptPath, urlBase) or 400 (allowedHosts, bindAddress, branch). allowedHosts is one the document does not
+// declare at all (radarrUndeclaredFields); a required list may name it either way.
 var radarrHostFields = []string{
 	"allowedHosts", "bindAddress", "branch", "consoleLogLevel", "instanceName",
 	"logLevel", "sslCertPassword", "sslCertPath", "updateScriptPath", "urlBase",
@@ -470,12 +439,9 @@ func (radarrHostRequired) Apply(spec *openapi.Spec) error {
 	return nil
 }
 
-// radarrPutIDs makes the id a PUT takes in its path an integer. The REST
-// controllers' updates take the resource's id as a string route value (a
-// quirk of how the RestPutById attribute binds it), so Swashbuckle calls
-// them strings, while every GET, DELETE and POST by id, and the other
-// updates, declare the same ids as int32; a string there puts a strconv
-// call at every call site for an id that is always a number.
+// radarrPutIDs makes the id a PUT takes in its path an integer. The REST controllers' updates take the resource's id as a string route value (a quirk
+// of how the RestPutById attribute binds it), so Swashbuckle calls them strings, while every GET, DELETE and POST by id, and the other updates,
+// declare the same ids as int32; a string there puts a strconv call at every call site for an id that is always a number.
 type radarrPutIDs struct{}
 
 func (radarrPutIDs) Name() string    { return "radarr-put-ids" }

@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/katbyte/pandorest/client"
+	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// what Radarr says of an indexer that answered an error: the request it
-// made, with the indexer's stored API key on the end
+// what Radarr says of an indexer that answered an error: the request it made, with the indexer's stored API key on the end
 const indexerDown = "Unable to connect to indexer, indexer's server is unavailable. Try again later. HTTP request failed: [500:InternalServerError] [GET] at [http://nzb.example/api?t=movie&cat=2000,2040&apikey=s3cret]"
 
-// Every name Radarr's words are answered under is one a tool answers under:
-// a name that drifts from its field would blank nothing, without a word.
+// Every name Radarr's words are answered under is one a tool answers under: a name that drifts from its field would blank nothing, without a word.
 func TestRadarrSaidIsAnswered(t *testing.T) {
 	t.Parallel()
 
@@ -26,10 +28,25 @@ func TestRadarrSaidIsAnswered(t *testing.T) {
 	}
 }
 
-// Radarr quotes an indexer's address back with its stored API key when the
-// indexer answers an error. That reaches a caller three ways - a test that
-// fails, which is a row and not an error; an add that Radarr's test refuses,
-// which is an error; and a setting that is itself an address - and none of
+// Every handle is a name an answer uses: one left behind by a field renamed would leave nothing as it is, without a word. rootFolderPath is no tool's
+// field but Radarr's own name among an import list's switches, so it is held to that.
+func TestEveryHandleIsAnswered(t *testing.T) {
+	t.Parallel()
+
+	r, err := described(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(client.Names[radarr.ImportListResource](), "rootFolderPath") {
+		t.Error("an import list has no rootFolderPath for handles to keep")
+	}
+	if unused := r.queued().LeaveAsIsUnused(); !slices.Equal(unused, []string{"rootFolderPath"}) {
+		t.Errorf("the handles no tool answers as a field = %v, want only rootFolderPath", unused)
+	}
+}
+
+// Radarr quotes an indexer's address back with its stored API key when the indexer answers an error. That reaches a caller three ways - a test that
+// fails, which is a row and not an error; an add that Radarr's test refuses, which is an error; and a setting that is itself an address - and none of
 // them shows the key.
 func TestWhatRadarrSaysNeverCarriesAKey(t *testing.T) {
 	t.Parallel()

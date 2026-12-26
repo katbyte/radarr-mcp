@@ -1,9 +1,7 @@
 //go:build acceptance
 
-// The harness: .scripts/testenv.sh brings the container up and exports
-// RADARR_SERVER, RADARR_TOKEN and RADARR_TEST_*, and everything here drives
-// it through the MCP tools rather than the HTTP API, so building the
-// fixtures is itself a test of rootfolder_add and movie_add.
+// The harness: .scripts/testenv.sh brings the container up and exports RADARR_SERVER, RADARR_TOKEN and RADARR_TEST_*, and everything here drives it
+// through the MCP tools rather than the HTTP API, so building the fixtures is itself a test of rootfolder_add and movie_add.
 package tools_test
 
 import (
@@ -30,8 +28,7 @@ import (
 const (
 	moviesRoot = "/media/movies"
 	messyRoot  = "/media/messy"
-	// the Usenet Blackhole's folders: a grab's .nzb lands in the first, and
-	// whatever appears in the second is a finished download
+	// the Usenet Blackhole's folders: a grab's .nzb lands in the first, and whatever appears in the second is a finished download
 	nzbFolder   = "/media/downloads/nzb"
 	watchFolder = "/media/downloads/complete"
 )
@@ -43,15 +40,13 @@ const (
 	profileUHD = "Ultra-HD"
 )
 
-// movieFixture is a film the suite adds and what it expects Radarr to make
-// of it. The catalogue is shaped so every audit has both something to find
+// movieFixture is a film the suite adds and what it expects Radarr to make of it. The catalogue is shaped so every audit has both something to find
 // and something it must leave alone.
 type movieFixture struct {
 	Title  string
 	Year   int
 	TmdbID int
-	// Root and Folder are where the film's folder is; Folder empty means
-	// the film has no folder on disk.
+	// Root and Folder are where the film's folder is; Folder empty means the film has no folder on disk.
 	Root, Folder string
 	Profile      string
 	Monitored    bool
@@ -61,8 +56,7 @@ type movieFixture struct {
 	Runtime int
 }
 
-// clean are the films in /media/movies, every one named, graded and probed
-// as it should be.
+// clean are the films in /media/movies, every one named, graded and probed as it should be.
 var clean = []movieFixture{
 	{"Alien", 1979, 348, moviesRoot, "Alien (1979)", profileHD, true, "Bluray-1080p", 117},
 	{"Aliens", 1986, 679, moviesRoot, "Aliens (1986)", profileHD, true, "Bluray-1080p", 137},
@@ -74,8 +68,7 @@ var clean = []movieFixture{
 	{"The Thirteenth Floor", 1999, 1090, moviesRoot, "The Thirteenth Floor (1999)", profileHD, true, "Bluray-1080p", 100},
 }
 
-// The messy films, by title, and the defect each carries (.scripts/testenv.sh
-// lays their files out).
+// The messy films, by title, and the defect each carries (.scripts/testenv.sh lays their files out).
 const (
 	messyDune         = "Dune (1984)"       // in "Dune (2021)": year mismatch, and not named for 1984
 	messyInterstellar = "Interstellar"      // 169 minutes, the file 40
@@ -117,17 +110,14 @@ var (
 	ctx   context.Context
 	sdk   *radarr.Client
 	proxy *testenv.Proxy
-	// indexers is the fake indexers' server, and indexer the one Radarr is
-	// given
+	// indexers is the fake indexers' server, and indexer the one Radarr is given
 	indexers *newznab.Server
 	indexer  *newznab.Indexer
-	// suite drives the tools through a client session; until start connects
-	// it, every call skips
+	// suite drives the tools through a client session; until start connects it, every call skips
 	suite = &acctest.Suite{NotReady: "RADARR_SERVER, RADARR_TOKEN and RADARR_TEST_DATA are not set; run: eval \"$(.scripts/testenv.sh up)\""}
 )
 
-// runSuite connects, starts the provider proxy and the fake indexer, seeds
-// the fixtures, and runs, answering the code the test binary exits with.
+// runSuite connects, starts the provider proxy and the fake indexer, seeds the fixtures, and runs, answering the code the test binary exits with.
 func runSuite(m *testing.M) int {
 	if !testenv.Configured() {
 		return m.Run() // every test skips
@@ -143,7 +133,11 @@ func runSuite(m *testing.M) int {
 		return 1
 	}
 
+	// the built binary is given both and must never write either
+	binary.Secrets = []string{os.Getenv("RADARR_TOKEN"), bearerToken}
+
 	code := m.Run()
+	binary.Remove()
 	if err := proxy.Stop(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 	}
@@ -151,9 +145,8 @@ func runSuite(m *testing.M) int {
 		_ = indexers.Close()
 	}
 
-	// every registered tool must have answered something above, not only
-	// refused it. Only a whole-suite run can say that, so a -run or -skip
-	// filter skips the check.
+	// every registered tool must have answered something above, not only refused it. Only a whole-suite run can say that, so a -run or -skip filter
+	// skips the check.
 	if acctest.WholeRun() {
 		report, err := suite.CoverageReport()
 		if err != nil {
@@ -166,19 +159,15 @@ func runSuite(m *testing.M) int {
 		}
 	}
 
-	// a key in an answer is said whichever tests ran: it takes no test to
-	// think of the tool that shows one
+	// a key in an answer is said whichever tests ran: it takes no test to think of the tool that shows one
 	if shown := suite.LeakReport(); shown != "" {
 		fmt.Fprint(os.Stderr, "\n"+shown)
 		code = 1
 	}
 
-	// a replay miss means a test ran against a 502 rather than a recording,
-	// a drift (collected under RADARR_TEST_VERIFY) that the service still
-	// answers, but no longer in the shape Radarr decodes, and a question of
-	// the host Radarr calls home to that its stand-in had no answer for that
-	// Radarr has started asking something new: all are said loudly even when
-	// the assertions happened to survive them
+	// a replay miss means a test ran against a 502 rather than a recording, a drift (collected under RADARR_TEST_VERIFY) that the service still
+	// answers, but no longer in the shape Radarr decodes, and a question of the host Radarr calls home to that its stand-in had no answer for that
+	// Radarr has started asking something new: all are said loudly even when the assertions happened to survive them
 	if report := proxy.Report() + testenv.Services.Report(); report != "" {
 		fmt.Fprint(os.Stderr, report)
 		if code == 0 {
@@ -207,7 +196,7 @@ func start() error {
 
 	ctx = context.Background()
 	srv := mcp.NewServer(&mcp.Implementation{Name: "radarr-mcp", Version: "test"}, &mcp.ServerOptions{Capabilities: server.FixedTools()})
-	if _, err := tools.RegisterAll(srv, sdk, tools.Options{EnableDelete: true}); err != nil {
+	if _, err := tools.RegisterAll(srv, sdk, tools.Options{EnableWrite: true, EnableDelete: true}); err != nil {
 		return err
 	}
 	connected, err := acctest.Connect(ctx, srv)
@@ -223,10 +212,8 @@ func start() error {
 	return seed()
 }
 
-// seed builds the fixtures through the tools: the root folders, every film,
-// and then the indexer and the download client. It is
-// idempotent - a film already in the library is left alone - so the suite
-// can be run again against a container that is still up.
+// seed builds the fixtures through the tools: the root folders, every film, and then the indexer and the download client. It is idempotent - a film
+// already in the library is left alone - so the suite can be run again against a container that is still up.
 func seed() error {
 	folders, err := suite.Invoke("rootfolder_list", nil)
 	if err != nil {
@@ -274,13 +261,10 @@ func seed() error {
 // background is the release the fake indexer always has in its feed.
 var background = newznab.Release{Category: newznab.CategoryMoviesHD, Title: "Radarr.MCP.Test.Pattern.2020.1080p.WEB-DL.x264-NOBODY", Size: 4 << 30}
 
-// addDownloading gives Radarr the fake indexer and a Usenet Blackhole to
-// grab into, with the tools that set Radarr up: every search, grab, download
-// and import the suite makes then runs through an indexer and a download
-// client the tools added, each left switched on as a new one starts.
+// addDownloading gives Radarr the fake indexer and a Usenet Blackhole to grab into, with the tools that set Radarr up: every search, grab, download
+// and import the suite makes then runs through an indexer and a download client the tools added, each left switched on as a new one starts.
 func addDownloading() error {
-	// Radarr tests an indexer before saving it, and a Newznab one fails the
-	// test when its feed is empty; a real one never is, so this one always
+	// Radarr tests an indexer before saving it, and a Newznab one fails the test when its feed is empty; a real one never is, so this one always
 	// offers a release no film in the library matches
 	if err := indexer.Offer(background); err != nil {
 		return err
@@ -309,8 +293,7 @@ func addDownloading() error {
 	return nil
 }
 
-// skipUnlessReady skips a test when the container is not configured, for
-// one that does something else before its first call.
+// skipUnlessReady skips a test when the container is not configured, for one that does something else before its first call.
 func skipUnlessReady(t *testing.T) {
 	t.Helper()
 
@@ -319,8 +302,7 @@ func skipUnlessReady(t *testing.T) {
 	}
 }
 
-// indexerName is the fake indexer Radarr is given, which is its path on the
-// indexers' server, and indexerKey the API key it asks of Radarr.
+// indexerName is the fake indexer Radarr is given, which is its path on the indexers' server, and indexerKey the API key it asks of Radarr.
 const (
 	indexerName = "indexer"
 	indexerKey  = "radarr-mcp-test-indexer"
@@ -353,8 +335,7 @@ func formatScores(profile map[string]any) map[string]any {
 	return scores
 }
 
-// findings returns the "Title (Year)" of each finding in an audit's
-// worklist, sorted.
+// findings returns the "Title (Year)" of each finding in an audit's worklist, sorted.
 func findings(t *testing.T, out map[string]any) []string {
 	t.Helper()
 
@@ -368,8 +349,7 @@ func findings(t *testing.T, out map[string]any) []string {
 	return names
 }
 
-// makeVideo writes a new film file of a runtime and size with ffmpeg, the way
-// .scripts/testenv.sh does, for a test that needs a file of its own.
+// makeVideo writes a new film file of a runtime and size with ffmpeg, the way .scripts/testenv.sh does, for a test that needs a file of its own.
 func makeVideo(t *testing.T, containerPath string, minutes int, size string) {
 	t.Helper()
 

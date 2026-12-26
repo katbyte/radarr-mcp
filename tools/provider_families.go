@@ -14,8 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The five kinds of provider, each with the calls of Radarr's API it is read
-// and written by (see provider_kinds.go for what they share).
+// The five kinds of provider, each with the calls of Radarr's API it is read and written by (see provider_kinds.go for what they share).
 
 func indexerKind(c *radarr.Client) *providerKind[radarr.IndexerResource] {
 	return &providerKind[radarr.IndexerResource]{
@@ -231,16 +230,13 @@ func metadataKind(c *radarr.Client) *providerKind[radarr.MetadataResource] {
 	}
 }
 
-// notificationEvents are the switches that say what a notification is sent
-// for: it is switched on when any of them is.
+// notificationEvents are the switches that say what a notification is sent for: it is switched on when any of them is.
 var notificationEvents = slices.DeleteFunc(providerSwitches[radarr.NotificationResource](), func(name string) bool { return !strings.HasPrefix(name, "on") })
 
-// kindDescriber is what provider_kinds answers for one of the things it
-// knows the kinds of.
+// kindDescriber is what provider_kinds answers for one of the things it knows the kinds of.
 type kindDescriber = func(ctx context.Context, kind string) (kindDoc, error)
 
-// registerKindsTool queues provider_kinds, which answers for every kind of
-// thing the add tools take a kind of.
+// registerKindsTool queues provider_kinds, which answers for every kind of thing the add tools take a kind of.
 func registerKindsTool(r *registry, known ...map[string]kindDescriber) {
 	describe := map[string]kindDescriber{}
 	for _, m := range known {
@@ -265,8 +261,7 @@ func registerKindsTool(r *registry, known ...map[string]kindDescriber) {
 	})
 }
 
-// registerOptionsTool queues provider_options, which answers for every family
-// of provider.
+// registerOptionsTool queues provider_options, which answers for every family of provider.
 func registerOptionsTool(r *registry, readers map[string]optionsReader) {
 	add(r, readTool, &mcp.Tool{
 		Name:        "provider_options",
@@ -335,7 +330,7 @@ func registerProviderFamilyTools(r *registry) (kinds map[string]kindDescriber, o
 			if in.NewOnly && (f.IsExisting || f.IsExcluded) {
 				continue
 			}
-			row := listedRow{Title: outsideName(f.Title), Year: f.Year, TmdbID: int(f.TmdbId), ImdbID: f.ImdbId, InLibrary: f.IsExisting, Excluded: f.IsExcluded, Recommendation: f.IsRecommendation, Trending: f.IsTrending, Popular: f.IsPopular, Lists: []string{}}
+			row := listedRow{Title: f.Title, Year: f.Year, TmdbID: int(f.TmdbId), ImdbID: f.ImdbId, InLibrary: f.IsExisting, Excluded: f.IsExcluded, Recommendation: f.IsRecommendation, Trending: f.IsTrending, Popular: f.IsPopular, Lists: []string{}}
 			for _, id := range f.Lists {
 				row.Lists = append(row.Lists, names[id])
 			}

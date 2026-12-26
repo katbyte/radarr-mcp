@@ -1,15 +1,11 @@
 package tools
 
-// The audits: each a sweep over the whole library for one thing that goes
-// wrong in a real collection, returning a worklist rather than a dump, and
-// naming the tool that fixes what it finds. Detection is code, correction is
-// judgment: the audits run cheap deterministic checks over everything, so a
-// model only has to reason about the anomalies.
+// The audits: each a sweep over the whole library for one thing that goes wrong in a real collection, returning a worklist rather than a dump, and
+// naming the tool that fixes what it finds. Detection is code, correction is judgment: the audits run cheap deterministic checks over everything, so
+// a model only has to reason about the anomalies.
 //
-// Most audits are a check applied to every film Radarr answers in one
-// request (films carry their file and the file's media info); the rest read
-// the root folders, the queue, the collections, or - the deep ones - ask
-// Radarr about each film's folder in turn.
+// Most audits are a check applied to every film Radarr answers in one request (films carry their file and the file's media info); the rest read the
+// root folders, the queue, the collections, or - the deep ones - ask Radarr about each film's folder in turn.
 
 import (
 	"context"
@@ -31,8 +27,7 @@ type auditIn struct {
 	Limit      int    `json:"limit,omitempty"       jsonschema:"findings to return, default 100"`
 }
 
-// auditFinding is one thing an audit found: a film, a folder, a download or
-// a collection, and what is wrong with it.
+// auditFinding is one thing an audit found: a film, a folder, a download or a collection, and what is wrong with it.
 type auditFinding struct {
 	ID          int                `json:"id,omitempty"           jsonschema:"the film's id; absent for a folder no film owns"`
 	Title       string             `json:"title"`
@@ -66,8 +61,7 @@ func (o *auditOut) collect(f auditFinding, limit int) {
 	}
 }
 
-// auditEnv is what one audit call - or one audit_all - reads from Radarr,
-// each list read once and shared.
+// auditEnv is what one audit call - or one audit_all - reads from Radarr, each list read once and shared.
 type auditEnv struct {
 	c *radarr.Client
 
@@ -121,8 +115,7 @@ func (e *auditEnv) definition(ctx context.Context, quality string) (definitionRo
 	return d, ok, nil
 }
 
-// scope is the films an audit covers: every film, or those in a root folder
-// or with a tag.
+// scope is the films an audit covers: every film, or those in a root folder or with a tag.
 func (e *auditEnv) scope(ctx context.Context, in auditIn) ([]radarr.MovieResource, error) {
 	movies, err := e.allMovies(ctx)
 	if err != nil {
@@ -157,9 +150,8 @@ func (e *auditEnv) scope(ctx context.Context, in auditIn) ([]radarr.MovieResourc
 	return out, nil
 }
 
-// filmCheck is one film's audit: a finding's detail when the film is
-// suspect, and whether the film was one the check could look at (a check of
-// files cannot look at a film with none).
+// filmCheck is one film's audit: a finding's detail when the film is suspect, and whether the film was one the check could look at (a check of files
+// cannot look at a film with none).
 type filmCheck func(ctx context.Context, e *auditEnv, m *radarr.MovieResource) (detail string, suspect, examined bool, err error)
 
 // sweep applies a check to every film in scope.
@@ -189,8 +181,7 @@ func sweep(ctx context.Context, e *auditEnv, in auditIn, check filmCheck) (audit
 	return out, nil
 }
 
-// withFile adapts a check of a film's file into a filmCheck that skips the
-// films with none.
+// withFile adapts a check of a film's file into a filmCheck that skips the films with none.
 func withFile(check func(ctx context.Context, e *auditEnv, m *radarr.MovieResource, f *radarr.MovieFileResource) (string, bool, error)) filmCheck {
 	return func(ctx context.Context, e *auditEnv, m *radarr.MovieResource) (string, bool, bool, error) {
 		if !isTrue(m.HasFile) || m.MovieFile == nil {
@@ -202,8 +193,7 @@ func withFile(check func(ctx context.Context, e *auditEnv, m *radarr.MovieResour
 	}
 }
 
-// filmAudit is an audit that is a check on each film, with no inputs of its
-// own: the table drives both its tool and its line in audit_all.
+// filmAudit is an audit that is a check on each film, with no inputs of its own: the table drives both its tool and its line in audit_all.
 type filmAudit struct {
 	name        string
 	description string
@@ -269,8 +259,7 @@ var filmAudits = []filmAudit{
 			if p.CutoffFormatScore > 0 && val(f.CustomFormatScore) < p.CutoffFormatScore {
 				detail += fmt.Sprintf(", or its custom format score %d is below %d", val(f.CustomFormatScore), p.CutoffFormatScore)
 			}
-			// Radarr's own profiles are made with upgrades off, and then
-			// nothing below the cutoff is ever replaced on its own
+			// Radarr's own profiles are made with upgrades off, and then nothing below the cutoff is ever replaced on its own
 			if !isTrue(p.UpgradeAllowed) {
 				detail += "; upgrades are switched off on " + p.Name + ", so Radarr will not replace it on its own"
 			}

@@ -1,8 +1,7 @@
 package tools
 
-// The audits of the library as a whole: films whose metadata came back
-// empty, collections held in part, and downloads that will never finish on
-// their own.
+// The audits of the library as a whole: films whose metadata came back empty, collections held in part, and downloads that will never finish on their
+// own.
 
 import (
 	"cmp"
@@ -16,8 +15,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// metadataFields are what audit_missing_metadata can look for, and how to
-// tell each is missing.
+// metadataFields are what audit_missing_metadata can look for, and how to tell each is missing.
 var metadataFields = map[string]func(m *radarr.MovieResource) bool{
 	"overview":      func(m *radarr.MovieResource) bool { return strings.TrimSpace(m.Overview) == "" },
 	"imdb":          func(m *radarr.MovieResource) bool { return m.ImdbId == "" },
@@ -29,9 +27,8 @@ var metadataFields = map[string]func(m *radarr.MovieResource) bool{
 	"studio":        func(m *radarr.MovieResource) bool { return m.Studio == "" },
 }
 
-// defaultMetadataFields are what "all" checks: what a film cannot do without.
-// Certification and studio are often missing for foreign and old films, and
-// only checked when asked for.
+// defaultMetadataFields are what "all" checks: what a film cannot do without. Certification and studio are often missing for foreign and old films,
+// and only checked when asked for.
 var defaultMetadataFields = []string{"overview", "imdb", "poster", "genres", "runtime", "year"}
 
 func isPoster(i radarr.MediaCover) bool { return i.CoverType == radarr.MediaCoverTypesPoster }
@@ -53,8 +50,7 @@ func metadataCheck(fields []string) filmCheck {
 	}
 }
 
-// metadataFieldsFor turns audit_missing_metadata's field into the fields to
-// check.
+// metadataFieldsFor turns audit_missing_metadata's field into the fields to check.
 func metadataFieldsFor(field string) ([]string, error) {
 	field = strings.ToLower(strings.TrimSpace(field))
 	if field == "" || field == "all" {
@@ -116,8 +112,7 @@ type queueAuditIn struct {
 	Limit int `json:"limit,omitempty" jsonschema:"findings to return, default 100"`
 }
 
-// stuck reports whether a download in the queue needs someone: an import
-// blocked or failed, a failed download, or anything Radarr flags.
+// stuck reports whether a download in the queue needs someone: an import blocked or failed, a failed download, or anything Radarr flags.
 func stuck(q *radarr.QueueResource) bool {
 	switch q.TrackedDownloadState {
 	case radarr.TrackedDownloadStateImportBlocked, radarr.TrackedDownloadStateFailedPending, radarr.TrackedDownloadStateFailed:
@@ -208,8 +203,7 @@ func registerLibraryAudits(r *registry) {
 // auditRun is one line of audit_all: an audit run with its defaults.
 type auditRun struct {
 	name string
-	// deep audits ask Radarr about every film in turn, and only run when
-	// audit_all is asked to go deep
+	// deep audits ask Radarr about every film in turn, and only run when audit_all is asked to go deep
 	deep bool
 	run  func(ctx context.Context, e *auditEnv, in auditIn) (auditOut, error)
 }

@@ -3,129 +3,124 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/katbyte/go-kt/clog"
+	"github.com/katbyte/go-kt/mcp/registry"
+	"github.com/katbyte/go-kt/mcp/server"
+	"github.com/katbyte/go-kt/settings"
 	"github.com/katbyte/pandorest/client"
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 	"github.com/katbyte/radarr-mcp/tools"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
+	"github.com/spf13/pflag"
 )
 
+const (
+	toolName = "radarr-mcp"
+	// envPrefix starts every environment variable the tool reads: RADARR_SERVER for --server
+	envPrefix = "RADARR"
+)
+
+// FlagData is every setting the tool takes. The command line fills what was typed, and load the rest from the environment and the settings file.
 type FlagData struct {
-	Server       string   `mapstructure:"server"`
-	Token        string   `mapstructure:"token"`
-	ReadOnly     bool     `mapstructure:"read-only"`
-	EnableDelete bool     `mapstructure:"enable-delete"`
-	Toolsets     []string `mapstructure:"toolsets"`
-	AllowTools   []string `mapstructure:"allow-tools"`
-	DenyTools    []string `mapstructure:"deny-tools"`
-	Listen       string   `mapstructure:"listen"`
-	AuthToken    string   `mapstructure:"auth-token"`
-	AllowNoAuth  bool     `mapstructure:"allow-no-auth"`
+	Server string
+	Token  string
+
+	// Plain is how far Radarr may be reached over plain http: not at all off this machine unless --allow-http or --allow-http-for says so
+	Plain settings.PlainHTTP
+
+	// Tools is which tools a session gets and Serve is how the server is reached: the settings every server shares, declared by go-kt
+	Tools registry.Selection
+	Serve server.Options
+
+	// flags holds every setting, and from says where one not typed comes from
+	flags *pflag.FlagSet
+	from  settings.From
 }
 
-func configureFlags(root *cobra.Command) error {
+func configureFlags(root *cobra.Command) *FlagData {
 	pflags := root.PersistentFlags()
+	f := &FlagData{Plain: settings.PlainHTTP{Server: "Radarr", Secret: "the API key"}, Serve: server.Options{Name: toolName, EnvPrefix: envPrefix}, flags: pflags, from: settings.From{Prefix: envPrefix, File: "." + toolName}}
 
-	pflags.StringP("server", "s", "", "Radarr's url, e.g. http://nas:7878 (with its URL base, if it has one)")
-	pflags.StringP("token", "t", "", "the Radarr API key (consider exporting to RADARR_TOKEN instead)")
-	pflags.Bool("read-only", false, "register only tools that never change server state")
-	pflags.Bool("enable-delete", false, "register the tools that delete films and their files")
-	pflags.StringSlice("toolsets", nil, "groups of tools to register: all, core (default), curation, acquire, organise, setup, admin, or a resource family like movie (core is always included)")
-	pflags.StringSlice("allow-tools", nil, "register these tools as well as the toolsets asked for, or only these when no toolset is: names, prefix globs like movie_*, or the essential preset")
-	pflags.StringSlice("deny-tools", nil, "never register these tools, whatever asked for them: names or prefix globs like *_delete")
-	pflags.String("listen", "", "serve MCP over HTTP on this address (e.g. :8080) instead of stdio")
-	pflags.String("auth-token", "", "bearer token required on the HTTP endpoint (consider exporting to RADARR_AUTH_TOKEN instead)")
-	pflags.Bool("allow-no-auth", false, "serve HTTP with no bearer token: anyone who can reach the port can use every tool")
+	pflags.StringVarP(&f.Server, "server", "s", "", "Radarr's url, e.g. https://nas:9898 (with its URL base, if it has one)")
+	pflags.StringVarP(&f.Token, "token", "t", "", "the Radarr API key (consider exporting to RADARR_TOKEN instead)")
+	settings.PlainHTTPFlags(pflags, &f.Plain)
 
-	// binding map for viper/pflag -> env
-	m := map[string]string{ //nolint:gosec // G101: these are env var names, not credentials
-		"server":        "RADARR_SERVER",
-		"token":         "RADARR_TOKEN",
-		"read-only":     "RADARR_READ_ONLY",
-		"enable-delete": "RADARR_ENABLE_DELETE",
-		"toolsets":      "RADARR_TOOLSETS",
-		"allow-tools":   "RADARR_ALLOW_TOOLS",
-		"deny-tools":    "RADARR_DENY_TOOLS",
-		"listen":        "RADARR_LISTEN",
-		"auth-token":    "RADARR_AUTH_TOKEN",
-		"allow-no-auth": "RADARR_ALLOW_NO_AUTH",
-	}
+	registry.Flags(pflags, &f.Tools, "groups of tools to register: all, core (default), curation, acquire, organise, setup, admin, or a resource family like movie (core is always included)")
+	server.Flags(pflags, &f.Serve)
+	settings.Flags(pflags, f.from)
 
-	for name, env := range m {
-		if err := viper.BindPFlag(name, pflags.Lookup(name)); err != nil {
-			return fmt.Errorf("error binding '%s' flag: %w", name, err)
-		}
+	return f
+}
 
-		if env != "" {
-			if err := viper.BindEnv(name, env); err != nil {
-				return fmt.Errorf("error binding '%s' to env '%s' : %w", name, env, err)
-			}
-		}
-	}
+// load fills every setting not typed on the command line from the environment, or else from the settings file. A command that reads a setting calls
+// it first; one that reads none, as version, still runs beside a settings file that is wrong. A setting that is wrong is said alone, with no list of
+// every flag after it.
+func (f *FlagData) load(cmd *cobra.Command) error {
+	if err := settings.Load(f.flags, f.from); err != nil {
+		cmd.SilenceUsage = true
 
-	viper.SetConfigName(".radarr-mcp")
-	viper.SetConfigType("env")
-	// viper reads the first file it finds, so the working directory comes
-	// first: a per-project .radarr-mcp overrides the one in $HOME
-	viper.AddConfigPath(".")
-	if home, err := os.UserHomeDir(); err == nil {
-		viper.AddConfigPath(home)
-	}
-
-	if err := viper.ReadInConfig(); err != nil {
-		if _, ok := errors.AsType[viper.ConfigFileNotFoundError](err); !ok {
-			clog.Log.Errorf("Error reading config file: %v", err)
-		}
+		return err
 	}
 
 	return nil
 }
 
-// GetFlags returns the fully populated FlagData.
-// We must unmarshal from Viper instead of using globally bound pflags variables
-// because pflags only parses command-line arguments. Viper merges environment
-// variables (and config files) on top of the CLI flags.
-func GetFlags() *FlagData {
-	var f FlagData
-	if err := viper.Unmarshal(&f); err != nil {
-		clog.Log.Fatalf("failed to unmarshal configuration: %v", err)
+// connection fills the settings, and refuses a start with no Radarr to reach, no key to reach it with, or plain http asked for in a way that
+// contradicts itself, before anything is asked of it.
+func (f *FlagData) connection(cmd *cobra.Command) error {
+	if err := f.load(cmd); err != nil {
+		return err
 	}
 
-	return &f
+	if f.Server == "" {
+		return errors.New("no Radarr to reach: give --server (RADARR_SERVER), its address, as https://nas:9898")
+	}
+	if f.Token == "" {
+		return errors.New("no API key: give --token (RADARR_TOKEN), from Radarr's Settings, General, Security")
+	}
+
+	return f.Plain.Check(f.from)
 }
 
-// NewClient is a client for the configured server, which says what it sends
-// and is sent to the process's log at the level RADARR_LOG sets, with the API
-// key hidden.
+// NewClient is a client for the configured server, which says what it sends to the process's log at the level --log sets, with the API key hidden. A
+// server over plain http off this machine is refused unless --allow-http says so, or --allow-http-for names it.
 func (f *FlagData) NewClient() (*radarr.Client, error) {
-	return radarr.New(f.Server, f.Token, client.WithLog(clog.Log))
+	opts := []client.Option{client.WithLog(clog.Log)}
+	if f.Plain.Allow {
+		opts = append(opts, client.WithPlainHTTP())
+	}
+	if len(f.Plain.For) > 0 {
+		opts = append(opts, client.WithPlainHTTPFor(f.Plain.For...))
+	}
+
+	c, err := radarr.New(f.Server, f.Token, opts...)
+	if errors.Is(err, client.ErrPlainHTTP) {
+		return nil, fmt.Errorf("%w; %s", err, f.Plain.Hint(f.from, f.Server))
+	}
+
+	return c, err
 }
 
-// DefaultToolsets is what the binary registers when neither --toolsets nor
-// --allow-tools is given: enough to find things and read them, and nothing
-// that writes. The whole surface is thousands of tokens of tool definitions
-// before a question is asked, which is a poor thing to spend a client's
-// context on by default. Ask for more with --toolsets, or --toolsets all for
-// everything.
+// DefaultToolsets is what the binary registers when neither --toolsets nor --allow-tools is given: enough to find things and read them, and nothing
+// that writes. The whole surface is thousands of tokens of tool definitions before a question is asked, which is a poor thing to spend a client's
+// context on by default. Ask for more with --toolsets, or --toolsets all for everything.
 var DefaultToolsets = []string{"core"}
 
-// ToolOptions maps the flags onto the tool registration options. The default
-// toolsets are for a binary told nothing about which tools it is to serve:
-// an allow list with no toolsets beside it is only the tools it names.
-func (f *FlagData) ToolOptions() tools.Options {
-	sets := f.Toolsets
-	if len(sets) == 0 && len(f.AllowTools) == 0 {
-		sets = DefaultToolsets
+// ToolOptions maps the flags onto the tool registration options, refusing deletes or asking with writes off. The default toolsets are for a binary
+// told nothing about which tools it is to serve: an allow list with no toolsets beside it is only the tools it names.
+func (f *FlagData) ToolOptions() (tools.Options, error) {
+	if err := f.Tools.Check(envPrefix); err != nil {
+		return tools.Options{}, err
 	}
+	sel := f.Tools.WithDefaultSets(DefaultToolsets...)
 
 	return tools.Options{
-		ReadOnly:     f.ReadOnly,
-		EnableDelete: f.EnableDelete,
-		Toolsets:     sets,
-		Allow:        f.AllowTools,
-		Deny:         f.DenyTools,
-	}
+		EnableWrite:  sel.EnableWrite,
+		EnableDelete: sel.EnableDelete,
+		Ask:          sel.Ask,
+		Toolsets:     sel.Toolsets,
+		Allow:        sel.Allow,
+		Deny:         sel.Deny,
+	}, nil
 }

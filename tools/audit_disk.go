@@ -1,9 +1,7 @@
 package tools
 
-// The audits of what is on disk against what Radarr believes: names that do
-// not follow its naming scheme, folders it does not know about, folders it
-// believes in that are not there, and files in a film's folder it does not
-// track.
+// The audits of what is on disk against what Radarr believes: names that do not follow its naming scheme, folders it does not know about, folders it
+// believes in that are not there, and files in a film's folder it does not track.
 
 import (
 	"context"
@@ -15,8 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// renameBatch is how many films one rename preview asks about: the ids go in
-// the query string, which a server caps.
+// renameBatch is how many films one rename preview asks about: the ids go in the query string, which a server caps.
 const renameBatch = 100
 
 type namingIn struct {
@@ -24,10 +21,8 @@ type namingIn struct {
 	Folders *bool `json:"folders,omitempty" jsonschema:"also check each film's folder name, one request a film; default true"`
 }
 
-// namingAudit compares every file's name with the one Radarr's naming scheme
-// gives it (Radarr's own rename preview, which it gives only with renaming
-// switched on) and, with folders, every folder's name with the one its
-// folder format gives.
+// namingAudit compares every file's name with the one Radarr's naming scheme gives it (Radarr's own rename preview, which it gives only with renaming
+// switched on) and, with folders, every folder's name with the one its folder format gives.
 func namingAudit(ctx context.Context, e *auditEnv, in namingIn) (auditOut, error) {
 	movies, err := e.scope(ctx, in.auditIn)
 	if err != nil {
@@ -100,8 +95,7 @@ func baseName(path string) string {
 	return path
 }
 
-// parseFolder reads "Alien (1979) Directors Cut" as the title, year and
-// what follows the year.
+// parseFolder reads "Alien (1979) Directors Cut" as the title, year and what follows the year.
 func parseFolder(name string) (title string, year int, rest string) {
 	loc := folderYear.FindStringSubmatchIndex(name)
 	if loc == nil {
@@ -115,9 +109,8 @@ func parseFolder(name string) (title string, year int, rest string) {
 	return strings.TrimSpace(name[:loc[0]]), year, strings.TrimSpace(name[loc[1]:])
 }
 
-// unmappedAudit lists the folders in the root folders that no film in the
-// library is in, and says which of them are a film the library already has:
-// a second copy beside its file, or where a film with no file probably is.
+// unmappedAudit lists the folders in the root folders that no film in the library is in, and says which of them are a film the library already has: a
+// second copy beside its file, or where a film with no file probably is.
 func unmappedAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut, error) {
 	folders, err := e.c.GetRootFolder(ctx)
 	if err != nil {
@@ -164,8 +157,8 @@ func unmappedAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut, erro
 	return out, nil
 }
 
-// titleIndex is the library's films by every title each goes by, cleaned: its own, its original and its alternative titles, so a folder
-// named for a film's title in another country still finds it.
+// titleIndex is the library's films by every title each goes by, cleaned: its own, its original and its alternative titles, so a folder named for a
+// film's title in another country still finds it.
 func titleIndex(movies []radarr.MovieResource) map[string][]*radarr.MovieResource {
 	out := map[string][]*radarr.MovieResource{}
 	for i := range movies {
@@ -188,8 +181,8 @@ func titleIndex(movies []radarr.MovieResource) map[string][]*radarr.MovieResourc
 	return out
 }
 
-// sameFilm is the film among those of a title that a folder of that year is: the one of the year, or failing that one a year either side or
-// of its second year, since TMDB and a release often disagree by one. A folder with no year is the first of them.
+// sameFilm is the film among those of a title that a folder of that year is: the one of the year, or failing that one a year either side or of its
+// second year, since TMDB and a release often disagree by one. A folder with no year is the first of them.
 func sameFilm(films []*radarr.MovieResource, year int) *radarr.MovieResource {
 	if len(films) == 0 {
 		return nil
@@ -227,8 +220,8 @@ func gb(bytes int64) string {
 	return fmt.Sprintf("%d GB", bytes>>30)
 }
 
-// diskSpaceAudit finds the root folders running out of room, or out of reach: each is checked against Radarr's own floor for imports, a
-// share of the disk it is on, and a number of GB when one is given.
+// diskSpaceAudit finds the root folders running out of room, or out of reach: each is checked against Radarr's own floor for imports, a share of the
+// disk it is on, and a number of GB when one is given.
 func diskSpaceAudit(ctx context.Context, e *auditEnv, in diskSpaceIn) (auditOut, error) {
 	roots, err := e.c.GetRootFolder(ctx)
 	if err != nil {
@@ -299,8 +292,7 @@ func diskSpaceAudit(ctx context.Context, e *auditEnv, in diskSpaceIn) (auditOut,
 	return out, nil
 }
 
-// folderNames lists the folders directly inside a path, as Radarr sees them
-// from where it runs.
+// folderNames lists the folders directly inside a path, as Radarr sees them from where it runs.
 func folderNames(ctx context.Context, c *radarr.Client, path string) (map[string]bool, error) {
 	res, err := c.GetFileSystem(ctx, radarr.GetFileSystemOptions{
 		Path: strings.TrimSuffix(path, "/") + "/", IncludeFiles: new(false), AllowFoldersWithoutTrailingSlashes: new(true),
@@ -321,10 +313,8 @@ func folderNames(ctx context.Context, c *radarr.Client, path string) (map[string
 	return out, nil
 }
 
-// missingFoldersAudit finds films whose folder is not on disk: moved or
-// renamed behind Radarr's back. A folder that no film is in and reads as the
-// film is named as where it probably went. A film Radarr has no file for is
-// left alone unless such a folder exists, because Radarr makes a film's
+// missingFoldersAudit finds films whose folder is not on disk: moved or renamed behind Radarr's back. A folder that no film is in and reads as the
+// film is named as where it probably went. A film Radarr has no file for is left alone unless such a folder exists, because Radarr makes a film's
 // folder when it imports, not when the film is added.
 func missingFoldersAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut, error) {
 	movies, err := e.scope(ctx, in)
@@ -335,8 +325,7 @@ func missingFoldersAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut
 	if err != nil {
 		return auditOut{}, err
 	}
-	// one listing a root folder, and the folders in it no film is in: where
-	// a renamed film now lives
+	// one listing a root folder, and the folders in it no film is in: where a renamed film now lives
 	onDisk := map[string]map[string]bool{}
 	unmapped := map[string][]radarr.UnmappedFolder{}
 	for i := range roots.Answer {
@@ -358,9 +347,8 @@ func missingFoldersAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut
 		if m.Path == "" {
 			continue
 		}
-		// the most specific root folder the film is in: root folders nest
-		// (/media/movies and /media/movies/4k), and the film's folder is
-		// listed by the innermost one
+		// the most specific root folder the film is in: root folders nest (/media/movies and /media/movies/4k), and the film's folder is listed by
+		// the innermost one
 		root := ""
 		for path := range onDisk {
 			if inFolder(m.Path, path) && len(path) > len(root) {
@@ -368,8 +356,7 @@ func missingFoldersAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut
 			}
 		}
 		if root == "" {
-			// an unreachable root folder is one problem, not one a film:
-			// server_health and rootfolder_list say which
+			// an unreachable root folder is one problem, not one a film: server_health and rootfolder_list say which
 			continue
 		}
 		out.Scanned++
@@ -378,9 +365,7 @@ func missingFoldersAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut
 		}
 		folder := looksLike(m, unmapped[root])
 		if folder == "" && !isTrue(m.HasFile) {
-			// a film Radarr has no file for has no folder yet: it makes one
-			// when it imports. Only a folder that reads as the film says
-			// otherwise
+			// a film Radarr has no file for has no folder yet: it makes one when it imports. Only a folder that reads as the film says otherwise
 			continue
 		}
 		f := finding(m, "its folder is not on disk, though Radarr has a file in it: moved or renamed outside Radarr "+
@@ -420,10 +405,8 @@ func trackedPaths(movies []radarr.MovieResource) map[string]bool {
 	return out
 }
 
-// untrackedAudit asks Radarr, film by film, what video files in the film's
-// folder it does not track, and why it would not import each. Radarr's own
-// filter of files it already has only works for a file whose name parses as
-// its film ("Blade Runner 2049" reads as a film of 2049), so the files the
+// untrackedAudit asks Radarr, film by film, what video files in the film's folder it does not track, and why it would not import each. Radarr's own
+// filter of files it already has only works for a file whose name parses as its film ("Blade Runner 2049" reads as a film of 2049), so the files the
 // library tracks are taken out here.
 func untrackedAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut, error) {
 	movies, err := e.scope(ctx, in)
@@ -440,13 +423,11 @@ func untrackedAudit(ctx context.Context, e *auditEnv, in auditIn) (auditOut, err
 	for i := range movies {
 		m := &movies[i]
 		if !isTrue(m.HasFile) {
-			// a film with no file may have no folder at all, and one it
-			// has would be picked up by a rescan on its own
+			// a film with no file may have no folder at all, and one it has would be picked up by a rescan on its own
 			continue
 		}
 		out.Scanned++
-		// by folder alone: given the film's id as well, Radarr ignores the
-		// folder and the filter and answers the film's own tracked files
+		// by folder alone: given the film's id as well, Radarr ignores the folder and the filter and answers the film's own tracked files
 		files, err := scanImport(ctx, e.c, radarr.GetManualImportOptions{Folder: m.Path, FilterExistingFiles: new(true)})
 		if err != nil {
 			return out, fmt.Errorf("scanning %s: %w", m.Path, err)

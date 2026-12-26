@@ -1,6 +1,6 @@
 # A curation session
 
-The order that works for bringing a library into shape. Load the `curation` toolset first (`RADARR_TOOLSETS=curation`). What each audit looks for is in [audits.md](audits.md).
+The order that works for bringing a library into shape. Load the `curation` toolset first (`RADARR_TOOLSETS=curation`), with `RADARR_ENABLE_WRITE=true` so the fixes load. What each audit looks for is in [audits.md](audits.md).
 
 1. `audit_all` says where the library needs work.
 2. `audit_unmapped_folders` lists the films on disk Radarr has never heard of; `import_identify` says which film each folder holds and what is in it, `movie_add` with the folder takes each in, and the second copies it finds are for `import_scan`. `audit_missing_folders` is the reverse - folders renamed or moved behind Radarr's back - and `movie_edit` with the folder points each film at where it is now.

@@ -28,8 +28,7 @@ func (ch *profileChanges) none() bool {
 	return ch.UpgradeAllowed == nil && len(ch.Allow)+len(ch.Disallow) == 0 && ch.Cutoff == "" && len(ch.FormatScores) == 0 && ch.MinFormatScore == nil && ch.MinUpgradeFormatScore == nil && ch.CutoffFormatScore == nil
 }
 
-// apply writes the changes into a profile. The qualities are allowed first,
-// since a cutoff has to be one the profile allows.
+// apply writes the changes into a profile. The qualities are allowed first, since a cutoff has to be one the profile allows.
 func (ch *profileChanges) apply(p *radarr.QualityProfileResource) error {
 	if ch.UpgradeAllowed != nil {
 		p.UpgradeAllowed = ch.UpgradeAllowed
@@ -77,10 +76,8 @@ func (ch *profileChanges) apply(p *radarr.QualityProfileResource) error {
 	return nil
 }
 
-// allowQuality switches a quality, or a group of them, on or off in a
-// profile. A profile holds its qualities as a list of single ones and groups;
-// one inside a group is switched with its group, which is how Radarr's own
-// editor does it.
+// allowQuality switches a quality, or a group of them, on or off in a profile. A profile holds its qualities as a list of single ones and groups; one
+// inside a group is switched with its group, which is how Radarr's own editor does it.
 func allowQuality(p *radarr.QualityProfileResource, name string, allowed bool) error {
 	want := strings.TrimSpace(name)
 	var have []string
@@ -202,8 +199,7 @@ func registerQualityProfileTools(r *registry) {
 	})
 }
 
-// bestAllowed is the id of the best quality, or group, a profile accepts:
-// Radarr lists them worst first.
+// bestAllowed is the id of the best quality, or group, a profile accepts: Radarr lists them worst first.
 func bestAllowed(p *radarr.QualityProfileResource) (id int, name string) {
 	for _, item := range slices.Backward(p.Items) {
 		if !isTrue(item.Allowed) {

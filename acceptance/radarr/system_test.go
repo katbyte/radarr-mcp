@@ -9,8 +9,7 @@ import (
 	"github.com/katbyte/radarr-mcp/sdk/radarr"
 )
 
-// TestBackups makes a backup and deletes it. Restoring one is left alone
-// (see notExercised): it replaces the database the suite is using.
+// TestBackups makes a backup and deletes it. Restoring one is left alone (see notExercised): it replaces the database the suite is using.
 func TestBackups(t *testing.T) {
 	ctx := skipUnlessUp(t)
 

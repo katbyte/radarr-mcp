@@ -37,10 +37,8 @@ func libraryMissing(t *testing.T, c map[string]any) []string {
 	return out
 }
 
-// The collections are what TMDB says the fixture films belong to: each with
-// the films the library holds, in release order, and the released ones it
-// does not; the unreleased ones only when asked for, and missing_only
-// narrows the list to the collections with gaps.
+// The collections are what TMDB says the fixture films belong to: each with the films the library holds, in release order, and the released ones it
+// does not; the unreleased ones only when asked for, and missing_only narrows the list to the collections with gaps.
 func TestCollections(t *testing.T) {
 	cols := libraryCollection(t, nil)
 	titles := make([]string, 0, len(cols))
@@ -104,10 +102,8 @@ func TestCollections(t *testing.T) {
 	}
 }
 
-// collection_edit changes a collection's settings and nothing else - no film
-// is added - and names it by title, "title Collection", tmdb:<id> or id. It
-// is not asked to monitor: a monitored collection has Radarr add its missing
-// films, which is Radarr's job to test, not a fixture to disturb.
+// collection_edit changes a collection's settings and nothing else - no film is added - and names it by title, "title Collection", tmdb:<id> or id.
+// It is not asked to monitor: a monitored collection has Radarr add its missing films, which is Radarr's job to test, not a fixture to disturb.
 func TestCollectionEdit(t *testing.T) {
 	matrix := libraryCollection(t, nil)["The Matrix Collection"]
 	id := acctest.Num(t, matrix["id"], "id")
@@ -152,8 +148,7 @@ func TestCollectionEdit(t *testing.T) {
 	}
 }
 
-// An exclusion's life: added by tmdb id for a film the library does not
-// hold (looked up on TMDB) or by the title of one it does, listed, marked on
+// An exclusion's life: added by tmdb id for a film the library does not hold (looked up on TMDB) or by the title of one it does, listed, marked on
 // the collection it belongs to, refused twice, and removed.
 func TestExclusions(t *testing.T) {
 	exclusions := func() map[int]map[string]any {
@@ -200,8 +195,7 @@ func TestExclusions(t *testing.T) {
 		t.Errorf("exclusion_list = %v, want the three, sorted", titles)
 	}
 
-	// a collection's missing film on the exclusions is marked so, and still
-	// listed
+	// a collection's missing film on the exclusions is marked so, and still listed
 	for _, m := range acctest.Rows(t, libraryCollection(t, nil)["The Matrix Collection"]["missing"], "missing") {
 		if (acctest.Str(m["title"]) == "The Matrix Reloaded") != acctest.BoolOf(m["excluded"]) {
 			t.Errorf("a missing Matrix film = %v", m)
@@ -227,15 +221,13 @@ func TestExclusions(t *testing.T) {
 	if msg := suite.CallErr(t, "exclusion_remove", map[string]any{"ids": []any{}}); !strings.Contains(msg, "no exclusion ids") {
 		t.Errorf("removing nothing = %s", msg)
 	}
-	// Radarr answers a delete of an exclusion that is not there with a 200,
-	// so the tool checks, rather than reporting it removed
+	// Radarr answers a delete of an exclusion that is not there with a 200, so the tool checks, rather than reporting it removed
 	if msg := suite.CallErr(t, "exclusion_remove", map[string]any{"ids": []any{999999}}); !strings.Contains(msg, "no exclusion 999999; exclusion_list lists them") {
 		t.Errorf("removing an exclusion that is not there = %s", msg)
 	}
 }
 
-// libraryDaysSince is how many days back calendar_list must reach for its
-// window to start on a date.
+// libraryDaysSince is how many days back calendar_list must reach for its window to start on a date.
 func libraryDaysSince(date string) int {
 	d, err := time.Parse(time.DateOnly, date)
 	if err != nil {
@@ -262,10 +254,8 @@ func libraryCalendar(t *testing.T, args map[string]any) (order []string, release
 	return order, releases, out
 }
 
-// calendar_list lists the films released in its window, with the releases
-// that fall in it, soonest first: nothing in the days around today (the
-// fixture films are years old), exactly the films whose dates fall in a
-// window reaching back to them, and the unmonitored ones only when asked.
+// calendar_list lists the films released in its window, with the releases that fall in it, soonest first: nothing in the days around today (the
+// fixture films are years old), exactly the films whose dates fall in a window reaching back to them, and the unmonitored ones only when asked.
 func TestCalendar(t *testing.T) {
 	now, _, out := libraryCalendar(t, nil)
 	if len(now) != 0 {
@@ -283,8 +273,7 @@ func TestCalendar(t *testing.T) {
 		t.Errorf("Dune: Part Two's releases = %v", got)
 	}
 
-	// reaching back to September 2022 takes in The Thirteenth Floor's digital
-	// release, and orders the films by their first date in the window
+	// reaching back to September 2022 takes in The Thirteenth Floor's digital release, and orders the films by their first date in the window
 	order, releases, _ = libraryCalendar(t, map[string]any{"days_back": libraryDaysSince("2022-09-01"), "days_ahead": 1})
 	if !slices.Equal(order, []string{"The Thirteenth Floor (1999)", "Dune: Part Two (2024)"}) || !slices.Equal(releases["The Thirteenth Floor (1999)"], []string{"digital 2022-09-10"}) {
 		t.Errorf("since September 2022 = %v, %v", order, releases)

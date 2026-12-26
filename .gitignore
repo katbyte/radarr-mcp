@@ -7,6 +7,5 @@ radarr-mcp
 .tools/venv/
 .tools/npm/
 .env
-.radarr-mcp
 .testenv*.sh
 .coverage/

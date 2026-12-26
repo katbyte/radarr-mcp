@@ -66,11 +66,11 @@ type logsIn struct {
 }
 
 type logRow struct {
-	Time      string `json:"time"`
-	Level     string `json:"level"`
-	Logger    string `json:"logger"`
-	Message   string `json:"message"`
-	Exception string `json:"exception,omitempty" jsonschema:"the first lines of the exception, when there was one"`
+	Time      string   `json:"time"`
+	Level     string   `json:"level"`
+	Logger    string   `json:"logger"`
+	Message   string   `json:"message"`
+	Exception []string `json:"exception,omitempty" jsonschema:"the first lines of the exception, when there was one"`
 }
 
 type logFileIn struct {
@@ -237,7 +237,7 @@ func registerServerTools(r *registry) {
 		}
 		out := logsOut{Entries: make([]logRow, 0, len(records)), PageOut: paged}
 		for _, l := range records {
-			out.Entries = append(out.Entries, logRow{Time: shownTime(l.Time), Level: l.Level, Logger: l.Logger, Message: outsideProse(l.Message), Exception: firstLines(l.Exception, 5)})
+			out.Entries = append(out.Entries, logRow{Time: shownTime(l.Time), Level: l.Level, Logger: l.Logger, Message: l.Message, Exception: firstLines(l.Exception, 5)})
 		}
 
 		return nil, out, nil
@@ -380,29 +380,26 @@ func severity(level string) int {
 	}
 }
 
-// firstLines keeps the first n lines of s, for a stack trace that would
-// otherwise fill the answer. A log quotes the names of the releases it is
-// about, so each line is made safe to show.
-func firstLines(s string, n int) string {
+// firstLines keeps the first n lines of s, for a stack trace that would otherwise fill the answer. Each line is answered on its own: a line break in
+// a piece of text is taken out with what does not show.
+func firstLines(s string, n int) []string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 	if len(lines) > n {
 		lines = append(lines[:n], "...")
 	}
-	for i, line := range lines {
-		lines[i] = outsideProse(line)
-	}
 
-	return strings.Join(lines, "\n")
+	return lines
 }
 
-// lastLines keeps the last n lines of s, each made safe to show.
+// lastLines keeps the last n lines of s.
 func lastLines(s string, n int) []string {
 	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
 	if len(lines) > n {
 		lines = lines[len(lines)-n:]
-	}
-	for i, line := range lines {
-		lines[i] = outsideProse(line)
 	}
 
 	return lines

@@ -12,17 +12,12 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Radarr's own settings are kept in sections, each read and written back
-// whole: host (how it is reached, who may sign in, its proxy, logs, backups
-// and updates), ui (how its web interface shows dates and which theme),
-// mediamanagement (how files are imported, moved, deleted and kept an eye
-// on), and the handful that apply to every indexer, download client, import
-// list and metadata consumer at once. The naming settings are a section too,
-// with tools of their own that show what a change does to a name
-// (naming_get, naming_edit).
+// Radarr's own settings are kept in sections, each read and written back whole: host (how it is reached, who may sign in, its proxy, logs, backups
+// and updates), ui (how its web interface shows dates and which theme), mediamanagement (how files are imported, moved, deleted and kept an eye on),
+// and the handful that apply to every indexer, download client, import list and metadata consumer at once. The naming settings are a section too,
+// with tools of their own that show what a change does to a name (naming_get, naming_edit).
 
-// settingsSection is one section as the tools read and write it: every
-// setting by the name Radarr's API gives it.
+// settingsSection is one section as the tools read and write it: every setting by the name Radarr's API gives it.
 type settingsSection struct {
 	name  string
 	about string
@@ -32,8 +27,7 @@ type settingsSection struct {
 	write func(ctx context.Context, values map[string]any) error
 }
 
-// sectionOf makes a section of one of the client's settings records: read
-// into a map so a setting can be named, and written back through the record
+// sectionOf makes a section of one of the client's settings records: read into a map so a setting can be named, and written back through the record
 // so a value of the wrong kind is refused before anything is sent.
 func sectionOf[T any](name, about string, get func(context.Context) (*T, error), put func(context.Context, int, T) error) settingsSection {
 	names := slices.DeleteFunc(client.Names[T](), func(n string) bool { return n == "id" })
@@ -139,16 +133,14 @@ func (r *registry) settingsSections() []settingsSection {
 	}
 }
 
-// secretSetting reports whether a setting is a credential, whose value no
-// answer shows.
+// secretSetting reports whether a setting is a credential, whose value no answer shows.
 func secretSetting(name string) bool {
 	lower := strings.ToLower(name)
 
 	return lower == "apikey" || strings.Contains(lower, "password")
 }
 
-// reachSettings are the settings that decide how Radarr is reached and who
-// may sign in. Changing one can cut radarr-mcp off from it, or lock its
+// reachSettings are the settings that decide how Radarr is reached and who may sign in. Changing one can cut radarr-mcp off from it, or lock its
 // owner out, and this tool cannot put that back: they take confirm.
 var reachSettings = []string{
 	"port", "sslPort", "enableSsl", "bindAddress", "urlBase", "apiKey", "allowedHosts", "trustedNetworks",
@@ -156,8 +148,12 @@ var reachSettings = []string{
 	"sslCertPath", "sslCertPassword",
 }
 
-// shownSettings is a section's settings without its credentials, and the
-// names of the credentials that are set.
+// reachSetting reports whether a setting, named as a caller may name it, is one of reachSettings.
+func reachSetting(name string) bool {
+	return slices.ContainsFunc(reachSettings, func(reach string) bool { return strings.EqualFold(reach, strings.TrimSpace(name)) })
+}
+
+// shownSettings is a section's settings without its credentials, and the names of the credentials that are set.
 func shownSettings(values map[string]any) (shown map[string]any, credentials []string) {
 	shown = map[string]any{}
 	for name, v := range values {

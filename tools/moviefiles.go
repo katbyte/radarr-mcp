@@ -41,8 +41,7 @@ func registerMovieFileTools(r *registry) {
 		if in.Quality == "" && in.Languages == nil && in.ReleaseGroup == "" && in.Edition == "" {
 			return nil, movieFileOut{}, errors.New("nothing to change: give quality, languages, release_group or edition")
 		}
-		// the bulk editor changes only the fields it is sent, and the
-		// generated model leaves out what is empty
+		// the bulk editor changes only the fields it is sent, and the generated model leaves out what is empty
 		edit := radarr.MovieFileResource{Id: m.MovieFile.Id, ReleaseGroup: in.ReleaseGroup, Edition: in.Edition}
 		if in.Quality != "" {
 			var q *radarr.Quality
@@ -91,7 +90,8 @@ func registerMovieFileTools(r *registry) {
 
 		out := fileDeleteOut{Movie: titleYear(m.Title, m.Year)}
 
-		// a film still monitored is one Radarr goes and gets again, unless it is set to stop monitoring a film whose file is deleted: either may not be what was meant, so it is said before and after
+		// a film still monitored is one Radarr goes and gets again, unless it is set to stop monitoring a film whose file is deleted: either may not
+		// be what was meant, so it is said before and after
 		if isTrue(m.Monitored) {
 			media, err := client.GetConfigMediaManagement(ctx)
 			if err != nil {
