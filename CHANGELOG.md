@@ -17,7 +17,7 @@
 
 ### Changed
 
-- **Built on go-kt 0.12.1 and pandorest 0.21.1.** Over HTTP it speaks the newest MCP protocol, and older clients work as before.
+- **Built on go-kt 0.12.1 and pandorest 0.21.2.** Over HTTP it speaks the newest MCP protocol, and older clients work as before.
 - **All text in an answer has hidden characters taken out,** where only some did. A log's stack trace is a list of lines.
 
 ### Fixed
