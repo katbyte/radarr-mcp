@@ -13,7 +13,7 @@ Tools are named resource-first (`movie_*`, `audit_*`, `queue_*`...) so they grou
 | files | `moviefile_edit` (the quality, languages, release group or edition Radarr believes a file has), `moviefile_delete` |
 | import | `import_identify` (which film each folder no film is in holds: what is in it, and what TMDB offers for its name) → `movie_add`; `import_scan` (what Radarr makes of a folder's files, and why it would refuse each) → `import_apply` |
 | audits | `audit_all` and the 21 audits in [audits.md](audits.md) |
-| releases | `release_search` (every release the indexers offer, with why Radarr would reject each) → `release_grab`, `release_push` (a release found elsewhere, for Radarr to decide on), `release_parse` (a name read the way Radarr reads it) |
+| releases | `release_search` (every release the indexers offer, with why Radarr would reject each) → `release_grab` (and whether Radarr will likely refuse the download), `release_push` (a release found elsewhere, for Radarr to decide on), `release_parse` (a name read the way Radarr reads it) |
 | downloads | `queue_list`, `queue_grab` (a release Radarr is holding back, sent now), `queue_remove` (optionally blocklisting the release), `history_list`, `history_mark_failed`, `blocklist_list`, `blocklist_remove`, `calendar_list` |
 | collections | `collection_list`, `collection_edit` (monitor one, so Radarr adds the films it is missing) |
 | exclusions | `exclusion_list`, `exclusion_add`, `exclusion_remove` |

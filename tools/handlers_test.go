@@ -611,6 +611,71 @@ func TestReleaseGrabReadsTheHistory(t *testing.T) {
 	if q := f.requests(http.MethodGet, "/api/v3/queue"); len(q) != 1 || !strings.Contains(q[0].Query, "movieIds=1") {
 		t.Errorf("the queue was read as %v, want the grabbed film's", q)
 	}
+	if out["import"] != nil {
+		t.Errorf("a grab for a film with no file and room to spare says %q of its import", out["import"])
+	}
+}
+
+// Radarr's import takes only an upgrade on the film's file, and only with room on the disk, whatever was grabbed by hand: release_grab says when
+// the download is likely to be refused when it comes in, and says nothing when it is not.
+func TestReleaseGrabSaysWhenTheImportIsLikelyRefused(t *testing.T) {
+	t.Parallel()
+
+	graded := func(id int, name string, revision int) map[string]any {
+		return map[string]any{"quality": map[string]any{"id": id, "name": name}, "revision": map[string]any{"version": revision, "real": 0}}
+	}
+	bluray, hdtv, repack := graded(7, "Bluray-1080p", 1), graded(4, "HDTV-720p", 1), graded(7, "Bluray-1080p", 2)
+
+	cases := []struct {
+		name      string
+		file      map[string]any // the quality of the film's file, nil for no file
+		fileScore int
+		grab      map[string]any // the quality grabbed
+		grabScore int
+		size      string
+		propers   string
+		want      string // what the answer says of the import, "" for nothing
+	}{
+		{name: "a lower quality", file: bluray, grab: hdtv, want: "the film's file is Bluray-1080p, which HD-1080p ranks above HDTV-720p, and Radarr imports only an upgrade"},
+		{name: "a higher quality", file: hdtv, grab: bluray},
+		{name: "the same with a lower score", file: bluray, fileScore: 120, grab: bluray, grabScore: 40, want: "the film's file is Bluray-1080p too, with a custom format score of 120 against this release's 40"},
+		{name: "the same with the same score", file: bluray, fileScore: 40, grab: bluray, grabScore: 40},
+		{name: "an earlier revision", file: repack, grab: bluray, want: "the film's file is Bluray-1080p too, in a later revision (a proper or repack)"},
+		{name: "an earlier revision while propers do not count", file: repack, grab: bluray, propers: "doNotPrefer"},
+		{name: "no room", grab: bluray, size: strconv.Itoa(2 << 40), want: "/media/movies has 1024 GB free, too little for this 2048 GB release and the 100 MB Radarr keeps free; make room first"},
+		{name: "room", grab: bluray, size: strconv.Itoa(1 << 30)},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			film := movie(1, "Primer", 2004, "", "", "")
+			if c.file != nil {
+				film["hasFile"], film["movieFile"] = true, map[string]any{"id": 100, "quality": c.file, "customFormatScore": c.fileScore}
+			}
+			f := newFakeRadarr(t)
+			f.library(film)
+			if c.propers != "" {
+				f.media["downloadPropersAndRepacks"] = c.propers
+			}
+			f.answer("POST /api/v3/release", http.StatusOK, map[string]any{"guid": "g-1", "indexerId": 7})
+			f.answer("GET /api/v3/history", http.StatusOK, map[string]any{"page": 1, "pageSize": 50, "totalRecords": 1, "records": []any{map[string]any{
+				"id": 11, "eventType": "grabbed", "movieId": 1, "sourceTitle": "Primer.2004.1080p", "quality": c.grab, "customFormatScore": c.grabScore,
+				"data": map[string]any{"guid": "g-1", "size": c.size},
+			}}})
+			f.answer("GET /api/v3/queue", http.StatusOK, map[string]any{"page": 1, "pageSize": 500, "totalRecords": 0, "records": []any{}})
+			cs := session(t, f, Options{EnableWrite: true})
+
+			said := mustCall(t, cs, "release_grab", map[string]any{"guid": "g-1", "indexer_id": 7})["import"]
+			text, isText := said.(string)
+			switch {
+			case c.want == "" && said != nil:
+				t.Errorf("import = %v, want nothing said", said)
+			case c.want != "" && (!isText || !strings.HasPrefix(text, "unlikely: ") || !strings.Contains(text, c.want)):
+				t.Errorf("import = %v, want it unlikely, with %q", said, c.want)
+			}
+		})
+	}
 }
 
 // The audits against a canned library whose defects are known: each finds its own and nothing else, and audit_all reports each one's count.

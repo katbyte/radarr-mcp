@@ -88,6 +88,9 @@ type AskedCall struct {
 	Preview bool
 	// Risk is what the person is told is at stake: the tool's own (Hints.Risk), or the registry's words for its kind.
 	Risk string
+	// About says, by argument name, what a value is, shown after it on its line: the film behind an id, "ids: 4182 (Dune: Part Two (2024))". A thing
+	// within a map is named by the way to it, "set.owner". It is cleaned as text from outside is, and left off a value that is hidden.
+	About map[string]string
 }
 
 // Config is the application's side of a registry.
@@ -118,12 +121,12 @@ type Config struct {
 	// and Confirm is left out of what they are shown. Empty is no such argument: every call of a tool that asks is asked about.
 	DryRun  string
 	Confirm string
-	// BeforeAsk is, by tool, a say over one call before the person is asked about it (Selection.Ask): it is handed the call as the registry reads
-	// it and gives it back as it should be read. Preview set runs the call unasked, and cleared has it asked about, for a tool that takes Confirm
-	// on some calls only. Risk is what is at stake in this very call. An error refuses the call before anyone is asked, for one the tool would
-	// only refuse after a yes. It may read what it works on to know, under the call's context, and is called twice for a call that is asked
-	// about: as the question goes out and as the reply comes back. A name that is no tool is refused by Register; one added to the map before
-	// then is as good as one there from the start.
+	// BeforeAsk is, by tool, a say over one call before the person is asked about it (Selection.Ask): it is handed the call as the registry reads it
+	// and gives it back as it should be read. Preview set runs the call unasked, and cleared has it asked about, for a tool that takes Confirm on
+	// some calls only. Risk is what is at stake in this very call, and About what its values are. An error refuses the call before anyone is asked,
+	// for one the tool would only refuse after a yes. It may read what it works on to know, under the call's context, and is called twice for a call
+	// that is asked about: as the question goes out and as the reply comes back. A name that is no tool is refused by Register; one added to the map
+	// before then is as good as one there from the start.
 	BeforeAsk map[string]func(context.Context, AskedCall) (AskedCall, error)
 	// CleanAnswers, when above 0, has every piece of text in every answer and refusal cleaned as text from outside is (outside.Text) and cut to this
 	// many characters, once, here, rather than by each tool. It stays off until a server has named what to leave as it is.
@@ -1032,7 +1035,7 @@ func (r *Registry) putToThePerson(ctx context.Context, asks *asking, p pending, 
 		return nil
 	}
 
-	question, outcome := asks.put(ctx, p, call.Session, call.Params, asked.Risk, r.shown(p, call.Params.Arguments))
+	question, outcome := asks.put(ctx, p, call.Session, call.Params, asked.Risk, r.shown(p, call.Params.Arguments, asked.About))
 	if question != nil && outcome != "" {
 		r.logWrite(p, call.Params.Arguments, outcome, nil)
 	}
@@ -1292,15 +1295,15 @@ func (r *Registry) logWrite(p pending, arguments json.RawMessage, outcome string
 // shown is a call's arguments as a person is shown them, one to a line in the order the tool takes them and less the one that only says the call
 // is meant (Config.Confirm): the person is being asked that very thing. Credentials are hidden by name, as on the write line, less the names a
 // server says hold none (Config.ShownArguments), but a free-form argument is shown: the question goes back to the client the call came from, and a
-// person cannot say yes to settings they cannot see.
-func (r *Registry) shown(p pending, arguments json.RawMessage) string {
+// person cannot say yes to settings they cannot see. about is what the tool says a value is (AskedCall.About).
+func (r *Registry) shown(p pending, arguments json.RawMessage, about map[string]string) string {
 	if len(arguments) == 0 {
 		return ""
 	}
 
 	h := hider{secret: r.cfg.SecretArguments, shown: p.shown}
 
-	return calledWith(h.arguments(arguments), p.arguments, r.cfg.Confirm)
+	return calledWith(h.arguments(arguments), p.arguments, r.cfg.Confirm, about)
 }
 
 // asked is one call as the person is to be asked about it: as the registry reads it, then as the tool's own say changes it (Config.BeforeAsk). An

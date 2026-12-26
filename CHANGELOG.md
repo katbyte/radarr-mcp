@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2026-12-26)
 
 ### Breaking
 
@@ -11,13 +11,14 @@
 
 ### Added
 
-- **`--ask` asks you before each write or delete,** so nothing changes unseen.
+- **`--ask` asks you before each write or delete,** naming the film behind an id, so nothing changes unseen.
+- **`release_grab` warns when Radarr will likely refuse the download,** as no upgrade or for want of room.
 - **How much is logged is a setting.** `--log`, or a `LOG` line in the settings file, beside `RADARR_LOG`.
 - **`--allow-http-for` allows plain http for the Radarr it names alone,** where `--allow-http` allows any.
 
 ### Changed
 
-- **Built on go-kt 0.12.1 and pandorest 0.21.2.** Over HTTP it speaks the newest MCP protocol, and older clients work as before.
+- **Built on go-kt 0.12.2 and pandorest 0.21.2.** Over HTTP it speaks the newest MCP protocol, and older clients work as before.
 - **All text in an answer has hidden characters taken out,** where only some did. A log's stack trace is a list of lines.
 
 ### Fixed

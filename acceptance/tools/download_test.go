@@ -347,16 +347,21 @@ func TestDownloadJourney(t *testing.T) {
 		})
 		// the automatic search grabbed the Bluray, the blocklist test marked it failed: grab it by hand and let it finish this time
 		releases := acctest.Rows(t, suite.Call(t, "release_search", map[string]any{"movie": "Primer"})["releases"], "releases")
-		var bluray map[string]any
+		var bluray, hdtv map[string]any
 		for _, r := range releases {
-			if acctest.Str(r["title"]) == primerBluray.Title {
+			switch acctest.Str(r["title"]) {
+			case primerBluray.Title:
 				bluray = r
+			case primerHDTV.Title:
+				hdtv = r
 			}
 		}
-		if bluray == nil {
-			t.Fatalf("the Bluray is not on offer: %v", releases)
+		if bluray == nil || hdtv == nil {
+			t.Fatalf("the Bluray and the HDTV are not both on offer: %v", releases)
 		}
-		suite.Call(t, "release_grab", map[string]any{"guid": bluray["guid"], "indexer_id": bluray["indexer_id"]})
+		if better := suite.Call(t, "release_grab", map[string]any{"guid": bluray["guid"], "indexer_id": bluray["indexer_id"]}); better["import"] != nil {
+			t.Errorf("the grab of a better copy says %q of its import", better["import"])
+		}
 		finish(t, primerBluray.Title, 77, "1920x1080", true)
 		if !acctest.EventuallyWithin(time.Minute, func() bool {
 			checkDownloads(t)
@@ -375,6 +380,12 @@ func TestDownloadJourney(t *testing.T) {
 			if got := findings(t, suite.Call(t, tc.audit, tc.args)); slices.Contains(got, "Primer (2004)") {
 				t.Errorf("%s still finds Primer with a Bluray-1080p file: %v", tc.audit, got)
 			}
+		}
+
+		// Radarr imports only an upgrade on the file it has, so a lesser copy grabbed by hand now is said to be refused when it comes in
+		lesser := suite.Call(t, "release_grab", map[string]any{"guid": hdtv["guid"], "indexer_id": hdtv["indexer_id"]})
+		if said := acctest.Str(lesser["import"]); !strings.HasPrefix(said, "unlikely: the film's file is Bluray-1080p, which "+profileHD+" ranks above HDTV-720p") {
+			t.Errorf("the grab of a lesser copy says %q of its import", said)
 		}
 	})
 }

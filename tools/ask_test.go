@@ -194,6 +194,62 @@ func TestAskSaysWhenFoldersMove(t *testing.T) {
 	}
 }
 
+// A person cannot tell a film from a queue, blocklist or history id, or a release from its guid, so each is said after it in the question. An id
+// the tool would refuse after a yes is refused before anyone is asked.
+func TestAskSaysWhatAnIDIs(t *testing.T) {
+	t.Parallel()
+
+	primer := map[string]any{"title": "Primer", "year": 2004}
+	f := newFakeRadarr(t)
+	f.library(movie(1, "Primer", 2004, "", "", ""))
+	f.answer("GET /api/v3/queue", http.StatusOK, map[string]any{"totalRecords": 1, "records": []any{
+		map[string]any{"id": 4182, "movieId": 1, "title": "Primer.2004.1080p.WEB-DL-GRP", "movie": primer},
+	}})
+	f.answer("GET /api/v3/blocklist", http.StatusOK, map[string]any{"totalRecords": 1, "records": []any{
+		map[string]any{"id": 3, "movieId": 1, "sourceTitle": "Primer.2004.CAM-BAD", "movie": primer},
+	}})
+	grab := map[string]any{"id": 11, "eventType": "grabbed", "movieId": 1, "sourceTitle": "Primer.2004.720p.HDTV.x264-GRP", "movie": primer}
+	f.answer("GET /api/v3/history", http.StatusOK, map[string]any{"totalRecords": 1, "records": []any{grab}})
+	f.answer("GET /api/v3/history/movie", http.StatusOK, []any{grab})
+	f.answer("GET /api/v3/release", http.StatusOK, []any{map[string]any{"guid": "g-1", "indexerId": 7, "title": "Primer.2004.720p.HDTV.x264-GRP", "approved": false}})
+
+	asked := make(chan string, 8)
+	cs := askingSession(t, f, "decline", asked)
+	mustCall(t, cs, "release_search", map[string]any{"movie": "Primer"})
+	for _, call := range []struct {
+		tool string
+		args map[string]any
+	}{
+		{"queue_remove", map[string]any{"ids": []any{4182}, "blocklist": true}},
+		{"blocklist_remove", map[string]any{"ids": []any{3, 9}}},
+		{"history_mark_failed", map[string]any{"id": 11}},
+		{"history_mark_failed", map[string]any{"movie": "Primer"}},
+		{"release_grab", map[string]any{"guid": "g-1", "indexer_id": 7}},
+		{"release_grab", map[string]any{"guid": "g-9", "indexer_id": 7}},
+	} {
+		mustFail(t, cs, call.tool, call.args, "did not say yes")
+	}
+	mustFail(t, cs, "queue_remove", map[string]any{"ids": []any{9}}, "no queue item 9 in the queue")
+	close(asked)
+
+	questions := asks(asked)
+	for i, want := range []string{
+		"\nids: [4182] (Primer (2004), Primer.2004.1080p.WEB-DL-GRP)\n",
+		"\nids: [3,9] (Primer (2004), Primer.2004.CAM-BAD; 9 is not on the blocklist)\n",
+		"\nid: 11 (Primer (2004), Primer.2004.720p.HDTV.x264-GRP)\n",
+		"\nmovie: Primer (its latest grab, Primer.2004.720p.HDTV.x264-GRP)\n",
+		"\nguid: g-1 (Primer.2004.720p.HDTV.x264-GRP, for Primer (2004))\n",
+		"\nguid: g-9\n",
+	} {
+		if i >= len(questions) || !strings.Contains(questions[i], want) {
+			t.Errorf("question %d of %q, want it to hold %q", i, questions, want)
+		}
+	}
+	if len(questions) != 6 {
+		t.Errorf("the person was asked %d questions, want 6: a queue id not in the queue is refused unasked", len(questions))
+	}
+}
+
 // asks is every question put on asked, which is closed.
 func asks(asked <-chan string) []string {
 	questions := []string{}

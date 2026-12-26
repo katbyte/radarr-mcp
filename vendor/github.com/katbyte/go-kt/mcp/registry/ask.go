@@ -164,8 +164,9 @@ func firstSentence(description string) string {
 
 // calledWith is a call's arguments, already blanked, one to a line by name: easier on a person than a line of JSON. They come in the order the
 // tool takes them, which puts what is acted on before the switches, then any others by name; the one named leaveOut is left out. A map gives a
-// line for each thing in it. What does not read as named arguments is shown as it came.
-func calledWith(arguments string, order []string, leaveOut string) string {
+// line for each thing in it. What does not read as named arguments is shown as it came. about is what a value is, by the name its line starts
+// with, put after it in brackets unless the value is hidden.
+func calledWith(arguments string, order []string, leaveOut string, about map[string]string) string {
 	dec := json.NewDecoder(strings.NewReader(arguments))
 	dec.UseNumber()
 	var named map[string]any
@@ -194,6 +195,10 @@ func calledWith(arguments string, order []string, leaveOut string) string {
 
 		for _, line := range held(name, named[name]) {
 			line = outside.Text(line, askedArgument)
+			if what := aboutLine(line, about); what != "" {
+				line += " (" + what + ")"
+			}
+
 			if length += len(line); length > askedArguments {
 				return strings.Join(append(lines, "…"), "\n")
 			}
@@ -202,6 +207,17 @@ func calledWith(arguments string, order []string, leaveOut string) string {
 	}
 
 	return strings.Join(lines, "\n")
+}
+
+// aboutLine is what a tool says the value on a line is, cleaned as text from outside, or nothing: for a line it said nothing of, or one whose value
+// is hidden.
+func aboutLine(line string, about map[string]string) string {
+	name, value, _ := strings.Cut(line, ": ")
+	if strings.Contains(value, hidden) {
+		return ""
+	}
+
+	return outside.Text(about[name], askedArgument)
 }
 
 // held is one argument as lines of a question: a map is a line for each thing in it, named by the way to it, and anything else is one line.

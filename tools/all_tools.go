@@ -141,6 +141,8 @@ type registry struct {
 	// writeLog is where the line for each call of a write or delete tool goes once its credentials are blanked (writelog.go); nil is the process's
 	// own log
 	writeLog func(format string, args ...any)
+	// releases is what release_search found, so --ask can say which release a grab is
+	releases releaseNames
 }
 
 // toolHints are what a tool tells a client about itself beyond its kind, in the MCP annotations' terms. A write tool is destructive when it can
@@ -298,7 +300,7 @@ func (r *registry) queued() *mcpregistry.Registry {
 			// confirm. beforeAsk says more for some tools' calls
 			DryRun:    "preview",
 			Confirm:   "confirm",
-			BeforeAsk: beforeAsk,
+			BeforeAsk: r.beforeAsk(),
 			// a question shows what a write was sent, less a credential; these hold one under a name that does not say so
 			SecretArguments: askedSecrets,
 		})

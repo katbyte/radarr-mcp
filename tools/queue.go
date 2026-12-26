@@ -163,22 +163,9 @@ func registerQueueTools(r *registry) {
 		if len(in.IDs) == 0 {
 			return nil, queueRemoveOut{}, errors.New("no queue ids: audit_queue gives them")
 		}
-		items, err := queueItems(ctx, client, nil, true)
+		byID, err := queueByID(ctx, client, in.IDs)
 		if err != nil {
 			return nil, queueRemoveOut{}, err
-		}
-		byID := map[int]*radarr.QueueResource{}
-		for i := range items {
-			byID[items[i].Id] = &items[i]
-		}
-		var missing []string
-		for _, id := range in.IDs {
-			if byID[id] == nil {
-				missing = append(missing, strconv.Itoa(id))
-			}
-		}
-		if len(missing) > 0 {
-			return nil, queueRemoveOut{}, fmt.Errorf("no queue item %s in the queue", strings.Join(missing, ", "))
 		}
 
 		out := queueRemoveOut{}
@@ -195,6 +182,30 @@ func registerQueueTools(r *registry) {
 
 		return nil, out, nil
 	})
+}
+
+// queueByID is the queue items some ids name, each with its film, and refuses an id not in the queue.
+func queueByID(ctx context.Context, c *radarr.Client, ids []int) (map[int]*radarr.QueueResource, error) {
+	items, err := queueItems(ctx, c, nil, true)
+	if err != nil {
+		return nil, err
+	}
+	byID := map[int]*radarr.QueueResource{}
+	for i := range items {
+		byID[items[i].Id] = &items[i]
+	}
+
+	var missing []string
+	for _, id := range ids {
+		if byID[id] == nil {
+			missing = append(missing, strconv.Itoa(id))
+		}
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("no queue item %s in the queue", strings.Join(missing, ", "))
+	}
+
+	return byID, nil
 }
 
 // healthRank orders a queue item's health for sorting.
