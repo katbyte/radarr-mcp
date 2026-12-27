@@ -340,11 +340,7 @@ func TestDownloadJourney(t *testing.T) {
 	})
 
 	t.Run("a better copy clears what the quality audits asked for", func(t *testing.T) {
-		// Radarr refuses to import over a file it has while its profile does not upgrade, however the release was grabbed
-		suite.Call(t, "qualityprofile_edit", map[string]any{"profile": profileHD, "upgrade_allowed": true})
-		t.Cleanup(func() {
-			_, _ = suite.Invoke("qualityprofile_edit", map[string]any{"profile": profileHD, "upgrade_allowed": false})
-		})
+		// the profile does not upgrade, and the better copy imports all the same: that switch is for what Radarr grabs on its own, not for what it imports
 		// the automatic search grabbed the Bluray, the blocklist test marked it failed: grab it by hand and let it finish this time
 		releases := acctest.Rows(t, suite.Call(t, "release_search", map[string]any{"movie": "Primer"})["releases"], "releases")
 		var bluray, hdtv map[string]any
