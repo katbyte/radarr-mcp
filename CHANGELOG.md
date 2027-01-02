@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Signed releases**, each with a record of how it was built. `gh attestation verify` checks a download.
+- **A release needs a signed tag.** One made without `git tag -s` stops before anything is built.
+
 ## 0.7.0 (2026-12-26)
 
 ### Breaking

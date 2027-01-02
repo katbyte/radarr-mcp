@@ -15,6 +15,13 @@ Lets a model look after a [Radarr](https://radarr.video) film library from any [
 
 Take a binary from [the releases](https://github.com/katbyte/radarr-mcp/releases), run the image `ghcr.io/katbyte/radarr-mcp`, or `go install github.com/katbyte/radarr-mcp@latest`. It is tested against Radarr 6.4.
 
+Every release from the next one on is signed with cosign and carries a record of how it was built. To check a download, or the image:
+
+```bash
+gh attestation verify radarr-mcp_*_linux_amd64.tar.gz --repo katbyte/radarr-mcp
+gh attestation verify oci://ghcr.io/katbyte/radarr-mcp:latest --repo katbyte/radarr-mcp
+```
+
 ## Quick start
 
 Radarr's API key is under Settings, General, Security.

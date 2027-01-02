@@ -10,3 +10,5 @@ Before opening a pull request, run `make check-all`. It builds, runs the unit te
 - A version is tagged when the batch is worth upgrading for, not on a schedule.
 - Breaking changes are grouped into one release, not shipped one per release.
 - Past changelog entries are not rewritten.
+- The tag must be signed (`git tag -s`); the release refuses one that is not.
+- Pushing a `v*` tag publishes the binaries and the Docker image, signed and with a record of how they were built.
